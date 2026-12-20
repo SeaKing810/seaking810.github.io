@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#a52c2d">
+  <meta name="description" content="Explore New York City firehouses, company activity, district boundaries, alarm boxes and historic quarters.">
+  <title>NYC Firehouse Atlas</title>
+  <link rel="icon" type="image/svg+xml" href="atlas-door.svg">
+  <link rel="stylesheet" href="map.css?v=266ff3814a">
+  <link rel="stylesheet" href="app.css?v=5a64f33e4f">
+  <link rel="stylesheet" href="atlas.css?v=a902b4a308">
+  <link rel="stylesheet" href="station.css?v=2dcc5b01da">
+</head>
+<body>
+  <a href="#search" class="skip-link">Skip to atlas search</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-bank" aria-hidden="true">
+    <symbol id="i-house" viewBox="0 0 32 32"><path d="M3.5 27.5h25M6 27V12l10-7.2L26 12v15M4.5 13 16 4.7 27.5 13M10.5 27v-9a5.5 5.5 0 0 1 11 0v9M11.2 20.3h9.6M11.2 23.5h9.6M14.4 9.7h3.2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M11 6h10M11 12h8M11 18h10"/><circle cx="5" cy="6" r="1.5"/><path d="M3.5 10.5h3v3h-3zm1.5 6 2 1.5L5 20l-2-2z"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m11-5v5h-5M9 12h6m-3-3v6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.8 5.8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-directory" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16M5.5 8h2m-2 4h2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.8v5m0-9h.01"/></symbol>
+    <symbol id="i-filters" viewBox="0 0 24 24"><path d="M3 7h7m4 0h7M3 17h12m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z"/></symbol>
+  </svg>
+  <header class="atlas-mast">
+    <div class="atlas-brand">
+      <img class="station-mark" src="atlas-door.svg" width="56" height="56" alt="">
+      <h1><span class="brand-place">New York City</span><span class="atlas-name">Firehouse Atlas</span></h1>
+    </div>
+    <div class="mast-right">
+      <span class="atlas-count"><b id="factHouses">—</b> <span>Locations</span></span>
+      <span class="atlas-count"><b id="factUnits">—</b> <span>Units</span></span>
+      <button id="openGuide" aria-label="Data guide" type="button" class="mast-help"><svg class="ui-icon" aria-hidden="true"><use href="#i-info"/></svg><span>Data guide</span></button>
+    </div>
+  </header>
+  <nav class="area-nav" aria-label="Borough quick navigation">
+    <span class="area-label"><svg class="ui-icon" aria-hidden="true"><use href="#i-map"/></svg>Borough</span>
+    <div class="area-tabs">
+      <button type="button" data-borough="" aria-pressed="true">Citywide</button>
+      <button type="button" data-borough="Manhattan" aria-label="Manhattan" aria-pressed="false"><span class="tab-name">Manhattan</span><span class="tab-abbr">MN</span></button>
+      <button type="button" data-borough="Bronx" aria-label="Bronx" aria-pressed="false"><span class="tab-name">Bronx</span><span class="tab-abbr">BX</span></button>
+      <button type="button" data-borough="Brooklyn" aria-label="Brooklyn" aria-pressed="false"><span class="tab-name">Brooklyn</span><span class="tab-abbr">BK</span></button>
+      <button type="button" data-borough="Queens" aria-label="Queens" aria-pressed="false"><span class="tab-name">Queens</span><span class="tab-abbr">QN</span></button>
+      <button type="button" data-borough="Staten Island" aria-label="Staten Island" aria-pressed="false"><span class="tab-name">Staten Island</span><span class="tab-abbr">SI</span></button>
+    </div>
+  </nav>
+  <noscript><p class="noscript-note">Enable JavaScript to explore the interactive map and company directory.</p></noscript>
+  <main class="atlas-shell" id="atlasShell">
+    <aside class="atlas-sidebar" aria-label="Search and browse">
+      <div class="atlas-search" id="atlasSearch">
+        <div class="search-label-row">
+          <label for="search">Search the atlas</label>
+          <button type="button" id="filterButton" class="filter-link" aria-controls="filterOptions" aria-expanded="false"><svg class="ui-icon" aria-hidden="true"><use href="#i-filters"/></svg>Filters<span class="filter-count" id="filterCount" hidden></span></button>
+        </div>
+        <div class="search-wrap">
+          <svg class="ui-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Company, alarm box or address">
+          <button type="button" id="clearSearch" class="clear-search" aria-label="Clear search">
+            <svg class="ui-icon" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div id="exploreResults" hidden></div>
+        <div class="filter-sheet" id="filterOptions" hidden>
+          <label>Borough<select id="borough"><option value="">All boroughs</option></select></label>
+          <label>Division area<select id="division"><option value="">All divisions</option></select></label>
+          <label>Battalion<select id="battalionFilter"><option value="">All battalions</option></select></label>
+          <label>Unit type<select id="unitType"><option value="">All unit types</option></select></label>
+          <button type="button" id="printBoxBook">Print box book</button>
+          <button type="button" id="clearFilters">Reset filters</button>
+        </div>
+      </div>
+      <section id="sidePanel" class="side-panel" aria-label="Firehouse directory and details">
+        <div id="sideHeader" class="side-header"></div>
+        <div id="sideBody" class="panel-scroll"></div>
+      </section>
+    </aside>
+    <section class="map-stage" aria-label="New York City firehouse map">
+      <div class="map-tools">
+        <div class="map-title"><h2 id="mapHeading">Citywide map</h2></div>
+        <div class="tool-group">
+          <button id="toggleIndex" type="button" class="tool-button" aria-controls="sidePanel" aria-expanded="true"><svg class="ui-icon" aria-hidden="true"><use href="#i-directory"/></svg><span>Index</span></button>
+          <button type="button" class="tool-button" data-tool="layerMenu" aria-expanded="false" aria-controls="layerMenu"><svg class="ui-icon" aria-hidden="true"><use href="#i-layers"/></svg><span>Layers</span></button>
+          <button type="button" class="tool-button" data-tool="keyMenu" aria-expanded="false" aria-controls="keyMenu"><svg class="ui-icon" aria-hidden="true"><use href="#i-key"/></svg><span>Map key</span></button>
+          <button type="button" class="tool-button" data-tool="zoomMenu" aria-expanded="false" aria-controls="zoomMenu"><svg class="ui-icon" aria-hidden="true"><use href="#i-zoom"/></svg><span>Zoom</span></button>
+        </div>
+        <section id="layerMenu" class="tool-menu" aria-labelledby="layerTitle" hidden><h3 id="layerTitle">Map layers</h3>
+          <label class="base-choice">Basemap<select id="baseStyle"><option value="light">Light atlas</option><option value="dark">Dark atlas</option><option value="streets">Street map</option><option value="satellite">Satellite</option></select></label>
+          <div class="layer-list">
+            <label><input type="checkbox" id="showHouses" checked>Firehouses</label>
+            <label><input type="checkbox" id="showFacilities" checked>Support facilities</label>
+            <label><input type="checkbox" id="showVolunteer" checked>Volunteer firehouses</label>
+            <label><input type="checkbox" id="showAirport" checked>Airport firehouses</label>
+            <label><input type="checkbox" id="showCompanies">Company districts <small>at close zoom</small></label>
+            <label><input type="checkbox" id="showDivisions" checked>Division outlines</label>
+            <label><input type="checkbox" id="showBattalions">Battalion outlines</label>
+            <label><input type="checkbox" id="showBoxes">Alarm boxes <small>at close zoom</small></label>
+            <label><input type="checkbox" id="showHistoryLandmarks">Landmark firehouses</label>
+            <label><input type="checkbox" id="showHistoryFormer">Former firehouses</label>
+          </div>
+        </section>
+        <section id="keyMenu" class="tool-menu" aria-labelledby="keyTitle" hidden><h3 id="keyTitle">Map key</h3>
+          <ul class="symbol-list">
+            <li><i class="keyshape engine"></i>Engine house</li>
+            <li><i class="keyshape ladder"></i>House with a ladder</li>
+            <li><i class="keyshape special"></i>Rescue, squad or special unit</li>
+            <li><i class="keyshape facility"></i>Other facility</li>
+            <li><i class="keyshape box"></i>Alarm box (ERS or BARS)</li>
+            <li><i class="keyshape landmark"></i>Landmark firehouse</li>
+            <li><i class="keyshape former"></i>Former quarters</li>
+            <li><i class="keyshape volunteer"></i>Volunteer company</li>
+            <li><i class="keyshape airport"></i>Airport fire rescue</li>
+            <li><i class="keyshape division"></i>Division outline</li>
+            <li><i class="keyshape battalion"></i>Battalion outline</li>
+            <li><i class="keyshape company"></i>Company outline</li>
+          </ul>
+          <p>Marker color shows the highest activity count among the matching units at each house.</p>
+        </section>
+        <section id="zoomMenu" class="tool-menu" aria-labelledby="zoomTitle" hidden><h3 id="zoomTitle">Map scale</h3>
+          <div class="zoom-list"><button data-scale="city">Citywide</button><button data-scale="borough">Borough</button><button data-scale="neighborhood">Neighborhood</button><button data-scale="street">Street</button></div>
+        </section>
+      </div>
+      <section class="district-strip" id="districtStrip" aria-labelledby="districtTitle" hidden>
+        <div class="district-row"><h3 class="district-title" id="districtTitle">Company districts</h3>
+          <button type="button" data-back>Back to directory</button>
+          <div class="district-options" role="group" aria-label="Districts to outline" id="districtOptions"></div></div>
+        <p id="districtNote"></p>
+      </section>
+      <div class="map-frame">
+        <div id="mapCanvas" aria-label="Interactive map of New York City firehouses"></div>
+        <button type="button" id="myLocation" class="locate-button" title="Show my location" aria-label="Show my location"><svg class="ui-icon" aria-hidden="true"><use href="#i-compass"/></svg></button>
+        <div class="north-mark" aria-hidden="true"><span>N</span><i></i></div>
+      </div>
+      <div class="activity-bar">
+        <div class="activity-settings"><span class="activity-title">Call volume</span>
+          <label class="compact-select"><span class="sr-only">Activity measure</span><select id="metric"><option value="runs">Total runs</option><option value="fires">Fires</option><option value="allHands">All-hands or higher</option></select></label>
+          <label class="compact-select"><span class="sr-only">Activity year</span><select id="year"><option selected>2025</option><option>2024</option></select></label>
+        </div>
+        <div id="legend" class="legend" aria-label="Map color key"></div>
+      </div>
+    </section>
+    <section id="compareTray" hidden aria-label="Firehouses selected for comparison"></section>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="status"></div>
+  </main>
+  <footer class="atlas-footer"><span>Independent atlas <i>·</i> New York City</span><button type="button" id="footerGuide">Sources &amp; data notes</button></footer>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <header class="guide-head"><h2 id="guideTitle">Data guide</h2><button type="button" id="closeGuide" class="dialog-close" aria-label="Close data guide"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div id="guideBody" class="guide-body"></div>
+  </dialog>
+  <dialog id="comparison" aria-labelledby="compareTitle"><header class="guide-head"><h2 id="compareTitle">House comparison</h2><button id="closeComparison" class="dialog-close" aria-label="Close comparison">×</button></header><div id="compareBody"></div></dialog>
+  <script src="data.js?v=0ba0269a23"></script>
+  <script src="divisions.js?v=32f0199580"></script>
+  <script src="companies.js?v=1e92cd0389"></script>
+  <script src="battalions.js?v=8b701aed1d"></script>
+  <script src="geography.js?v=25351f45b7"></script>
+  <script src="facilities.js?v=700545cb2b"></script>
+  <script src="buildings.js?v=560a234336"></script>
+  <script src="unit-history.js?v=2ee5261a83"></script>
+  <script src="history.js?v=656cdee772"></script>
+  <script src="boxes.js?v=95dce53a0e"></script>
+  <script src="address.js?v=a108d10eeb"></script>
+  <script src="map.js?v=0684f39265"></script>
+  <script src="app.js?v=b83eb65043"></script>
+  <script src="explore.js?v=0823b38c06"></script>
+  <script src="layout.js?v=67a655fef9"></script>
+  <script src="offline.js?v=df4a4729dc"></script>
+</body>
+</html>

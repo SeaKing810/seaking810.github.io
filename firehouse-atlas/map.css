@@ -1,0 +1,115 @@
+.fire-map {
+  --fm-water:#bcd7df;
+  --fm-land:#f1efdf;
+  --fm-shore:#9cbabc;
+  --fm-context:#e6e8df;
+  --fm-park:#c6d9b5;
+  --fm-wild:#d4debd;
+  --fm-air:#dedfd9;
+  --fm-zone:#c7cbbf;
+  --fm-ink:#344c51;
+  --fm-secondary:#667870;
+  --fm-label-halo:#f6f5ef;
+  --fm-water-ink:#527e8e;
+  --fm-road:#ffffff;
+  --fm-arterial:#d4b988;
+  --fm-division:#4d8794;
+  --fm-division-selected:#176374;
+  position:relative;isolation:isolate;overflow:hidden;
+  background:var(--fm-water);color:var(--fm-ink);
+}
+.fire-map[data-basemap=light] {
+  --fm-water:#dbe7e9;--fm-land:#f8f7f0;--fm-context:#f0f0e9;
+  --fm-park:#e0e7d8;--fm-wild:#e4e9de;--fm-zone:#deded5;
+  --fm-road:#fff;--fm-arterial:#cbd1c8;--fm-shore:#bacbca;
+}
+.fire-map[data-basemap=dark] {
+  --fm-water:#183042;--fm-land:#374b58;--fm-context:#2c404a;
+  --fm-shore:#6b8991;--fm-park:#405e50;--fm-wild:#3b554c;--fm-air:#505b65;
+  --fm-zone:#596b6f;--fm-ink:#f2f3e9;--fm-secondary:#c9d6d4;--fm-road:#81909a;
+  --fm-arterial:#9a9c91;--fm-label-halo:#344955;--fm-water-ink:#a6c6cd;
+  --fm-division:#aedcda;--fm-division-selected:#d9fff2;
+}
+.fire-map .fm-scene {display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
+.fire-map .fm-scene.fm-dragging {cursor:grabbing}
+.fire-map .fm-scene:focus-visible {outline:3px solid #397987;outline-offset:-4px}
+.fire-map .fm-land {fill:var(--fm-land);stroke:var(--fm-shore);stroke-width:.8}
+.fire-map .fm-land.fm-dim {fill:var(--fm-context)}
+.fire-map .fm-context {fill:var(--fm-context);stroke:var(--fm-shore);stroke-width:.6}
+.fire-map .fm-neighborhood {fill:none;stroke:var(--fm-zone);stroke-width:.6;stroke-opacity:.7}
+.fire-map .fm-landuse-9 {fill:var(--fm-park);stroke-width:.4}
+.fire-map .fm-landuse-7 {fill:var(--fm-wild)}
+.fire-map .fm-landuse-8,.fire-map .fm-landuse-6 {fill:var(--fm-air)}
+.fire-map .fm-borough,.fire-map .fm-water-label,.fire-map .fm-neighborhood-label,.fire-map .fm-context-label,.fire-map .fm-house-tag,.fire-map .fm-street-name,.fire-map .fm-unit-label {
+  text-anchor:middle;pointer-events:none;user-select:none;paint-order:stroke;stroke:var(--fm-label-halo);stroke-linejoin:round;stroke-width:3px;
+}
+.fire-map .fm-borough {fill:var(--fm-ink);font:750 12px/1 system-ui,sans-serif;letter-spacing:1.7px;stroke-width:4px}
+.fire-map .fm-water-label {fill:var(--fm-water-ink);font:italic 13.5px/1 Georgia,serif;letter-spacing:.8px;stroke:var(--fm-water);stroke-width:3}
+.fire-map .fm-neighborhood-label {fill:var(--fm-secondary);font:550 10.5px/1 system-ui,sans-serif}
+.fire-map .fm-context-label {fill:var(--fm-secondary);font:650 10.5px/1 system-ui,sans-serif;letter-spacing:1.1px;stroke:var(--fm-context)}
+.fire-map .fm-street {fill:none;stroke:var(--fm-road);stroke-width:1.2;stroke-linejoin:round}
+.fire-map .fm-arterial {stroke:var(--fm-arterial);stroke-width:1.65;stroke-opacity:.92}
+.fire-map [data-level="0"] .fm-street {stroke-width:.65;stroke-opacity:.8}
+.fire-map [data-level="0"] .fm-arterial {stroke-width:.9;stroke-opacity:.9}
+.fire-map .fm-street-name {font:500 10.5px/1 system-ui,sans-serif;fill:var(--fm-ink);dominant-baseline:central}
+.fire-map .fm-arterial-name {font-weight:620}
+.fire-map .fm-company-grid {fill:none;stroke:#946816;stroke-opacity:.8;stroke-width:1;stroke-linejoin:round}
+.fire-map .fm-battalion {fill:none;stroke:#846596;stroke-width:1.5;stroke-dasharray:5 3;stroke-linejoin:round}
+.fire-map .fm-division {fill:var(--fm-division);fill-opacity:.025;stroke:var(--fm-division);stroke-opacity:.86;stroke-width:1.25;stroke-linejoin:round;pointer-events:none}
+.fire-map .fm-division-muted {stroke-opacity:.45;fill-opacity:0}
+.fire-map .fm-division-selected {stroke:var(--fm-division-selected);stroke-width:2.6;fill-opacity:.11}
+.fire-map .fm-division-label {pointer-events:none;user-select:none}
+.fire-map .fm-division-label rect {fill:#edf5ee;fill-opacity:.94;stroke:#5b8994;stroke-width:1}
+.fire-map .fm-division-number {font:700 9.5px/1 system-ui,sans-serif;fill:#365f6c;text-anchor:middle;dominant-baseline:central}
+.fire-map .fm-division-label-selected rect {fill:#245767;stroke:#fff;stroke-width:1.5}
+.fire-map .fm-division-label-selected .fm-division-number {fill:#fff}
+.fire-map .fm-district-edge {fill:none;stroke:#304854;stroke-width:4.7;stroke-linejoin:round;stroke-opacity:.86}
+.fire-map .fm-district {fill-opacity:.29;stroke-width:2.7;stroke-linejoin:round}
+.fire-map .fm-unit-label {font:800 13px/1 system-ui,sans-serif;letter-spacing:.35px;dominant-baseline:central;stroke:#2a414b;stroke-width:4}
+.fire-map .fm-house,.fire-map .fm-overlay {cursor:pointer;outline:none}
+.fire-map .fm-house .fm-hit {fill:transparent}
+.fire-map .fm-house .fm-symbol {pointer-events:none;stroke-linejoin:round}
+.fire-map .fm-house .fm-dot {stroke:#693d2f;stroke-width:1.1px}
+.fire-map .fm-house .fm-facility-center {fill:#576568}
+.fire-map .fm-house .fm-halo {fill:#fff;stroke:#2b5361;stroke-width:1.7;opacity:0;pointer-events:none}
+.fire-map .fm-house[aria-pressed=true] .fm-halo,.fire-map .fm-house:focus-visible .fm-halo,.fire-map .fm-house:hover .fm-halo {opacity:1}
+.fire-map .fm-house-tag {fill:var(--fm-ink);font:720 10px/1 system-ui,sans-serif;dominant-baseline:central;stroke-width:3px}
+.fire-map .fm-overlay-stem {fill:none;stroke:#45576a;stroke-width:1}
+.fire-map .fm-overlay-symbol {fill:#81599e;stroke:#fff;stroke-width:1.1;stroke-linejoin:round}
+.fire-map .fm-overlay[data-kind=former] .fm-overlay-symbol {fill:#817163}
+.fire-map .fm-overlay[data-kind=box] .fm-overlay-symbol {fill:#506c9b}
+.fire-map .fm-overlay[data-kind=airport] .fm-overlay-symbol {fill:#596b88}
+.fire-map .fm-overlay[data-kind=facility] .fm-overlay-symbol {fill:#5a7779}
+.fire-map .fm-overlay[data-kind=volunteer] .fm-overlay-symbol {fill:#3e7b53}
+.fire-map .fm-overlay-selected .fm-overlay-symbol,.fire-map .fm-overlay:focus-visible .fm-overlay-symbol {stroke:#233e51}
+.fire-map .fm-target-halo {fill:#fff;fill-opacity:.8;stroke:#255776;stroke-width:2}
+.fire-map .fm-controls {position:absolute;right:13px;bottom:19px;display:flex;flex-direction:column;gap:1px;overflow:hidden;border:1px solid #aab6ad;border-radius:7px;background:#dce0d8;box-shadow:0 2px 8px #24342f27}
+.fire-map .fm-control {display:grid;place-items:center;min-width:36px;min-height:36px;width:36px;height:36px;padding:0;border:0;border-radius:0;color:#304746;background:#fffef9;cursor:pointer;line-height:1;box-shadow:none;appearance:none}
+.fire-map .fm-control:hover,.fire-map .fm-control:focus-visible {background:#ebf0e9}
+.fire-map .fm-control:focus-visible {outline:2px solid #357285;outline-offset:-3px}
+.fire-map .fm-control:disabled {color:#a7b4ae;cursor:default}
+.fire-map .fm-control svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fire-map .fm-scale,.fire-map .fm-zoom-level {position:absolute;left:12px;bottom:12px;pointer-events:none;color:#304b52;background:#fffff4d6;padding:3px 5px 2px;border-radius:3px;font:650 10.5px/1.1 system-ui,sans-serif;letter-spacing:.15px}
+.fire-map .fm-scale-bar {height:4px;border:1px solid #4d6870;border-top:0;display:block;margin-top:2px}
+.fire-map .fm-zoom-level {bottom:37px}
+.fire-map .fm-tip {position:absolute;z-index:2;pointer-events:none;max-width:min(270px,87%);padding:7px 10px;border:1px solid #3e595d;border-radius:5px;box-shadow:0 2px 8px #1b2e352c;color:#fff;background:#233f49;font:600 13px/1.35 system-ui,sans-serif}
+.fire-map .fm-tip[hidden],.fire-map .fm-credit[hidden] {display:none}
+.fire-map .fm-credit {position:absolute;right:3px;bottom:0;max-width:78%;font:500 9px/1.3 system-ui,sans-serif;padding:1px 3px;color:#25434e;background:#fffef1d9;text-decoration:none;border-radius:2px}
+.fire-map.fm-has-imagery {--fm-ink:#fff;--fm-secondary:#f5f6e9;--fm-label-halo:#424d4a;--fm-water-ink:#dbe8ea;--fm-division:#95e0e1;--fm-division-selected:#c4ffff}
+.fire-map.fm-has-imagery .fm-street {stroke-opacity:.2}
+.fire-map.fm-has-imagery .fm-division {fill-opacity:0}
+.fire-map.fm-has-imagery .fm-water-label,.fire-map.fm-has-imagery .fm-context-label {stroke:#3b515a}
+@media(max-width:600px) {
+  .fire-map .fm-controls {right:9px;bottom:18px}
+  .fire-map .fm-control {width:44px;height:44px}
+  .fire-map .fm-borough {font-size:10px;letter-spacing:1.1px}
+  .fire-map .fm-water-label {font-size:11.5px}
+}
+#mapCanvas.fire-map {background:var(--fm-water)}
+.fire-map .fm-battalion-number {font:750 10px/1 system-ui,sans-serif;fill:#674776;stroke:var(--fm-label-halo);stroke-width:3;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.fire-map[data-basemap=dark] .fm-battalion-number,.fire-map.fm-has-imagery .fm-battalion-number {fill:#dec6ec}
+.fire-map .fm-overlay-symbol .fm-bars {fill:#ad7c32}
+.fire-map .fm-box-number {fill:var(--fm-ink);font:650 9px/1 system-ui,sans-serif;paint-order:stroke;stroke:var(--fm-label-halo);stroke-width:2.5px;text-anchor:middle;pointer-events:none}
+.fire-map [data-scope] {pointer-events:all;cursor:pointer}
+.fire-map .fm-division-label[data-scope] rect {pointer-events:all}
+.fire-map [data-scope]:hover,.fire-map [data-scope]:focus-visible {text-decoration:underline}

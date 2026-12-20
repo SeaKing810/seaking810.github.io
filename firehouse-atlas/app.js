@@ -1,0 +1,406 @@
+"use strict";
+(() => {
+  const {houses, stats, boroughs, neighborhoods} = window.ATLAS;
+  const divisionData = window.FIRE_DIVISIONS;
+  const divisionOf = h => divisionData.houses[h.id];
+  const divisionLabel = h => "Division " + divisionOf(h);
+  const byId = new Map(houses.map(h => [h.id, h]));
+  const home = new Map();
+  for (const h of houses) for (const name of h.units) home.set(name, h);
+  const el = id => document.getElementById(id);
+  const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const format = v => v == null ? "—" : v.toLocaleString("en-US");
+  const textSort = (a,b) => a.localeCompare(b,"en",{numeric:true});
+  const labels = {runs:"Runs", fires:"Fires", allHands:"All-hands or higher"};
+  const fieldFor = {runs:"runs", fires:"fires", allHands:"allhands"};
+  const abbreviations = {Engine:"E", Ladder:"L", Squad:"SQ", Rescue:"R", Battalion:"B", Division:"D", Marine:"M", Hazmat:"HM"};
+  const unitTypes = ["Engine","Ladder","Squad","Rescue","Marine","Hazmat","Battalion","Division","Special"];
+  const typesLabel = {Hazmat:"Hazmat", Special:"Special units"};
+  const boroughNames = ["Bronx","Brooklyn","Manhattan","Queens","Staten Island"];
+  const yearRows = Object.fromEntries(Object.entries(stats).map(([year,rows]) => [year,new Map(rows.map(row=>[row.name,row]))]));
+  const state = {year:el("year").value, metric:"runs", borough:"", division:"", showDivisions:true, type:"", query:"", view:"houses", selectedId:null, selectedUnit:null, district:null};
+  const comparison = new Set();
+  const geographyByHouse = new Map();
+  function jurisdiction(h) {
+    if (!geographyByHouse.has(h.id)) geographyByHouse.set(h.id, window.AtlasGeography?.at(h.lon,h.lat)||{});
+    return geographyByHouse.get(h.id);
+  }
+  const bnFor = h=>jurisdiction(h).battalion;
+  function selectionChanged(detail) {
+    window.dispatchEvent(new CustomEvent("atlas:selection",{detail}));
+  }
+  function forgetSelection() {
+    if(state.selectedId || state.place || state.selectedUnit) window.AtlasExplore?.clearTarget();
+    state.place=null;state.selectedId=null;state.selectedUnit=null;state.district=null;
+  }
+  let displayedHouses = [], displayedUnits = [], scrollMemory = 0;
+  function canonical(s) {
+    return String(s ?? "").normalize("NFKD").toLowerCase()
+      .replace(/\b(?:engine|ladder|squad|rescue|battalion|division|marine|tower ladder)\s+(?:company\s+)?(?=\d)/g, word => ({engine:"e",ladder:"l",squad:"sq",rescue:"r",battalion:"b",division:"d",marine:"m","tower ladder":"l"}[word.trim().replace(/\s+company$/,"")] || word))
+      .replace(/\b(eng|lad|tl|e|l|sq|r|b|d|m)\s*[-#.]?\s*0*(\d+)\b/g, (_,kind,n)=>({eng:"e",lad:"l",tl:"l"}[kind] || kind)+n)
+      .replace(/[^a-z0-9]+/g," ").trim();
+  }
+  const queries = new Map();
+  function indexed(value) {
+    if (!queries.has(value)) queries.set(value,canonical(value));
+    return queries.get(value);
+  }
+  function matches(haystack,words) {
+    return words.every(w => /^(?:e|l|sq|r|b|d|m)\d+$/.test(w) || /^\d+$/.test(w)
+      ? haystack.split(" ").includes(w)
+      : haystack.includes(w));
+  }
+  function aliases(row) {
+    return row.number == null ? row.name : row.name+" "+(abbreviations[row.type] || row.type)+row.number+" "+row.number;
+  }
+  function houseIndex(h) { return indexed([h.name,h.address,h.area,h.borough,...h.units].join(" ")); }
+  function visibleRows() { return yearRows[state.year]; }
+  function metricValue(row) { return row?.[fieldFor[state.metric]] ?? null; }
+  function descending(a,b) { return (b ?? -1) - (a ?? -1); }
+  function ranked(rows) { return [...rows].sort((a,b)=>descending(metricValue(a),metricValue(b)) || textSort(a.name,b.name)); }
+  function classifyRows(h, words, rows) {
+    if (state.battalion && String(jurisdiction(h).battalion)!==state.battalion) return null;
+    if (state.borough && h.borough !== state.borough) return null;
+    if (state.division && String(divisionOf(h)) !== state.division) return null;
+    const residents = h.units.map(name=>rows.get(name)).filter(Boolean);
+    const candidates = residents.filter(r=>!state.type || r.type===state.type);
+    if (!candidates.length && (state.type || residents.length)) return null;
+    const directMatches = words.length ? candidates.filter(r=>matches(indexed(aliases(r)), words)) : candidates;
+    if (!directMatches.length && words.length && !matches(houseIndex(h),words)) return null;
+    const active = ranked(directMatches.length ? directMatches : candidates);
+    const value = metricValue(active[0]);
+    return {id:h.id, lon:h.lon, lat:h.lat, borough:h.borough, division:divisionOf(h), label:h.name, h, active, value};
+  }
+  function populate() {
+    const rows = visibleRows();
+    const normalized = canonical(state.query);
+    const words = normalized ? normalized.split(" ") : [];
+    displayedHouses = houses.map(h=>classifyRows(h, words, rows)).filter(Boolean)
+      .sort((a,b)=>descending(a.value,b.value) || textSort(a.label,b.label));
+    const allowedHouses = new Set(displayedHouses.map(x=>x.id));
+    displayedUnits = ranked([...rows.values()].filter(row=>{
+      if (state.type && row.type!==state.type) return false;
+      const h = home.get(row.name);
+      if (!h) return !state.borough && !state.division && !state.battalion && matches(indexed(aliases(row)),words);
+      if (!allowedHouses.has(h.id)) return false;
+      if (!words.length) return true;
+      if (matches(indexed(aliases(row)), words)) return true;
+      const physical = indexed([h.address,h.area,h.borough].join(" "));
+      if (matches(physical,words)) return true;
+      return words.length>1 && matches(houseIndex(h),words);
+    }));
+  }
+  function shortName(r) { return abbreviations[r.type] && r.number!=null ? abbreviations[r.type]+r.number : r.name; }
+  function option(select,value,label) { select.add(new Option(label,value)); }
+  boroughNames.forEach(b=>option(el("borough"),b,b));
+  divisionData.areas.features.forEach(({properties})=>option(el("division"),String(properties.division),properties.name));
+  unitTypes.forEach(t=>option(el("unitType"),t,typesLabel[t] || t));
+  const requestedDivision = new URLSearchParams(window.location.search).get("division");
+  if (Array.from(el("division").options).some(item => item.value === requestedDivision)) {
+    state.division = requestedDivision;
+    el("division").value = requestedDivision;
+  }
+  function syncDivisionLink() {
+    const url = new URL(window.location.href);
+    if (state.division) url.searchParams.set("division", state.division);
+    else url.searchParams.delete("division");
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+  }
+  const map = window.FireMap;
+  map.init(el("mapCanvas"),boroughs,id=>selectHouse(id,null),neighborhoods,window.ATLAS.context,divisionData.areas);
+
+  const districtByName=new Map(Object.entries(window.COMPANY_DISTRICTS||{}).map(([name,[labelPoint,coordinates]])=>
+    [name,{geometry:{type:"MultiPolygon",coordinates},properties:{labelPoint}}]));
+  function districtsAt(h) {
+    let engineCount=0;
+    return h.units.filter(unit=>districtByName.has(unit)).map(unit=>{
+      const [kind,num]=unit.split(" ");
+      const color=kind==="Ladder"?"#a6c8ff":kind==="Engine"&&engineCount++?"#ffadd6":"#ffda73";
+      return {unit,short:abbreviations[kind]+num,color,feature:districtByName.get(unit)};
+    });
+  }
+  function districtControls(h) {
+    el("districtStrip").hidden=!h;
+    if(!h)return [];
+    const choices=districtsAt(h);
+    const active=state.district;
+    const visible=choices.filter(d=>!active||d.unit===active);
+    const options=el("districtOptions");
+    const current=options.contains(document.activeElement)?document.activeElement.dataset.district:null;
+    const multi=choices.length>1;
+    const title=multi?"Company districts":"Company district";
+    el("districtTitle").textContent=choices.length?title:"Location only";
+    options.classList.toggle("is-triple",choices.length>2);
+    options.innerHTML=(multi?'<button type="button" data-district="" aria-pressed="'+(!active)+'">All</button>':"")
+      +choices.map(({unit,color,short})=>{
+        const key='<i aria-hidden="true" style="--key:'+color+'"></i>';
+        if(!multi&&visible.length)return '<span>'+key+safe(unit)+'</span>';
+        return '<button type="button" data-district="'+safe(unit)+'" aria-label="Show '+safe(unit)+' district" aria-pressed="'+(unit===active)+'">'
+          +key+'<b class="abbr">'+safe(short)+'</b><b class="full">'+safe(unit)+'</b></button>';
+      }).join("");
+    if(current!=null)Array.from(options.children).find(b=>b.dataset.district===current)?.focus({preventScroll:true});
+    const who=active||h.name;
+    el("districtNote").textContent=visible.length
+      ?"NYC administrative districts. These lines don’t show first-due coverage."
+      :"NYC publishes no company district for "+who+"."+(choices.length?" Select another company at this house to see its district.":"");
+    return visible;
+  }
+  function markSelection() {
+    const chosen=byId.get(state.selectedId);
+    const areas=districtControls(chosen);
+    const pins=displayedHouses.filter(({h})=>{
+      const facility = /Command|Academy/.test(h.name)&&!h.units.some(n=>/^(Engine|Ladder|Squad|Rescue|Marine) \d/.test(n));
+      return el(facility?"showFacilities":"showHouses")?.checked!==false || h.id===state.selectedId;
+    });
+    map.draw(pins,{selectedId:chosen?.id ?? null,areas,metric:state.metric,borough:state.borough,division:state.division,showDivisions:state.showDivisions});
+  }
+  function renderLegend() {
+    el("legend").innerHTML=map.legend(state.metric).map(item=>
+      '<span><i aria-hidden="true" style="background:'+safe(item.color)+'"></i>'+safe(item.label)+'</span>').join("");
+  }
+  // Set company names like the numbered plates on a station house. Preserve
+  // the complete name for the other facilities and the accessible button text.
+  function stationPlates(title) {
+    return title.split(" / ").map(name=>{
+      const unit=/^(Engine|Ladder|Squad|Rescue|Marine|Battalion|Division) (\d+)$/.exec(name);
+      if(!unit)return '<span class="station-name">'+safe(name)+'</span>';
+      return '<span class="station-plate"><span class="plate-type">'+safe(unit[1])+'</span> <b>'+unit[2]+'</b></span>';
+    }).join('<span class="plate-separator"> / </span>');
+  }
+  function listRows() {
+    const asHouse=state.view==="houses", items=asHouse?displayedHouses:displayedUnits;
+    const metricName=labels[state.metric];
+    const groupByBattalion=asHouse && state.borough && !state.query && !state.battalion;
+    if(groupByBattalion)items.sort((a,b)=>(jurisdiction(a.h).battalion||99)-(jurisdiction(b.h).battalion||99));
+    let previousBattalion;
+    el("sideHeader").innerHTML='<h2 class="panel-title" id="panelTitle" tabindex="-1">'+(state.division?'Division '+safe(state.division)+' directory':'Directory')+'</h2>'
+      +'<div class="seg" aria-label="Directory view"><button type="button" data-view="houses" aria-pressed="'+asHouse+'">Houses <span>'+displayedHouses.length+'</span></button>'
+      +'<button type="button" data-view="units" aria-pressed="'+(!asHouse)+'">Units <span>'+displayedUnits.length+'</span></button></div>'
+      +'<div class="column-head"><span>'+(asHouse?'Firehouse':'Unit')+'</span><span>'+safe(metricName)+' ↓</span></div>';
+    if (!items.length) {
+      if(asHouse && displayedUnits.length) {
+        el("sideBody").innerHTML='<div class="empty"><h3>Unit found</h3><p>The matching unit records have no verified location on the map.</p><button class="back-button" data-view="units">View matching units</button></div>';
+        return;
+      }
+      if(state.query && !el("exploreResults").hidden && el("exploreResults").querySelector("button[data-result]")){
+        el("sideBody").innerHTML='<div class="empty"><p>Choose a place from the search results above.</p></div>';return;
+      }
+      el("sideBody").innerHTML='<div class="empty"><h3>No matches</h3><p>Try a company number, street, or a different filter.</p><button class="back-button" data-clear>Clear filters</button></div>';
+    } else {
+      el("sideBody").innerHTML=items.map(item=>{
+        const h=asHouse?item.h:home.get(item.name);
+        const title=asHouse?h.name:item.name, val=asHouse?item.value:metricValue(item);
+        const location=h ? divisionLabel(h)+(bnFor(h)?" · Bn "+bnFor(h):"")+" · "+h.borough+" · "+h.address : "Quarters unverified";
+        const driver=asHouse&&item.active?.length ? shortName(item.active[0]) : "";
+        const bn=h&&jurisdiction(h).battalion;
+        const section=groupByBattalion && previousBattalion!==bn ? '<div class="bn-section"><strong>'+safe(bn?'Battalion '+bn:'Other locations')+'</strong>'+(bn?'<button type="button" data-print-bn="'+bn+'">Print box book</button>':'')+'</div>' : '';
+        previousBattalion=bn;
+        return section+'<button type="button" class="house-row" '+(asHouse?'data-house="'+safe(h.id)+'"':'data-unit="'+safe(item.name)+'"')+'>'
+          +'<span class="row-main"><span class="row-title">'+stationPlates(title)+'</span><span class="row-address">'+safe(location)+'</span></span>'
+          +'<span class="row-value">'+format(val)+(driver?'<small>'+safe(driver)+'</small>':'')+'</span></button>';
+      }).join("");
+    }
+  }
+  function showDetail(h, singleUnit) {
+    const rows=visibleRows();
+    const residents=h ? h.units.map(n=>rows.get(n)).filter(Boolean) : [rows.get(singleUnit)].filter(Boolean);
+    const missing=h ? h.units.filter(n=>!rows.has(n)) : [];
+    const ordered=[...residents].sort((a,b)=>unitTypes.indexOf(a.type)-unitTypes.indexOf(b.type)||textSort(a.name,b.name));
+    const head=h?h.name:singleUnit;
+    const affiliations = new Set(ordered.filter(r=>r.type==="Engine"||r.type==="Ladder").map(r=>window.ATLAS.commands[r.name]).filter(Boolean).map(c=>"Division "+c.division+" · Battalion "+c.battalion));
+    const affiliation = affiliations.size===1 ? [...affiliations][0] : "";
+    const sourceLinks = h ? [...new Set([...(h.sources||[]),...Object.values(h.unitSources||{}).flat(),...ordered.map(r=>window.ATLAS.commands[r.name]?.source).filter(Boolean)])] : [];
+    const describeSource = url => {
+      if(url.includes("open-house")) return "FDNY Open House locations";
+      if(url.includes("nyc.gov") && url.includes("sup_")) return "FDNY company command assignments";
+      if(url.includes("Firehouse-Listing")) return "NYC Open Data firehouse directory";
+      if(url.includes("Facilities-Database")) return "NYC City Planning facilities directory";
+      if(url.includes("fdnewyork.com")) return "FDNewYork firehouse listings";
+      if(url.includes("stationboss")) return "StationBoss firehouse directory";
+      return new URL(url).hostname.replace("www.","");
+    };
+    el("sideHeader").innerHTML='<button type="button" class="back-button" data-back>‹ Back to directory</button>'
+      +'<div class="detail-head"><h2 class="panel-title" id="panelTitle" tabindex="-1">'+safe(head)+'</h2></div>'
+      +'<p class="detail-address">'+safe(h?[h.address,h.borough].filter(Boolean).join(" · "):"Quarters unverified")+'</p>'
+      +(h?.area?'<p class="detail-area">'+safe(h.area)+'</p>':"")
+      +(h?'<p class="geographic-division">'+safe(divisionLabel(h))+' area</p>':"")
+      +(affiliation?'<p class="command-line">Engine/ladder command · '+safe(affiliation)+'</p>':"")
+      +(h?'<div class="house-actions"><button type="button" class="compare-pick" data-compare="'+safe(h.id)+'" aria-pressed="'+comparison.has(h.id)+'" '+(!comparison.has(h.id)&&comparison.size>=3?'disabled':'')+'>'+ (comparison.has(h.id)?'Remove from comparison':'+ Compare house')+'</button><a href="https://maps.apple.com/?ll='+h.lat+','+h.lon+'&amp;q='+encodeURIComponent(h.name)+'" target="_blank" rel="noopener">Street map</a></div>':"");
+    const th='<th scope="col">Unit</th><th scope="col">Runs</th><th scope="col">Fires</th><th scope="col">All-hands<small>or higher</small></th>';
+    const tableRows=ordered.map(row=>{
+      const name=safe(row.name);
+      const label=districtByName.has(row.name)?'<button class="map-unit" type="button" aria-label="Map '+name+' district" data-district="'+name+'">'+name+'</button>':name;
+      return '<tr'+(row.name===(state.district||state.selectedUnit)?' class="chosen-unit"':'')+'><th scope="row">'+label+'</th><td>'+format(row.runs)+'</td><td>'+format(row.fires)+'</td><td>'+format(row.allhands)+'</td></tr>';
+    }).join("");
+    const breakdown=ordered.map(row=>'<tr><th scope="row">'+safe(row.name)+'</th><td>'+format(row.ems)+'</td><td>'+format(row.emergencies)+'</td></tr>').join("");
+    const noteList=ordered.filter(row=>row.note).map(row=>'<p><b>'+safe(row.name)+'.</b> '+safe(row.note)+'</p>').join("");
+    el("sideBody").innerHTML='<div class="detail-body"><div class="detail-section-title"><h3>Company activity</h3><span>'+state.year+'</span></div>'
+      +(ordered.length?'<table class="units-table"><thead><tr>'+th+'</tr></thead><tbody>'+tableRows+'</tbody></table>'
+        +'<details class="breakdown"><summary>Emergency breakdown</summary><table class="units-table"><thead><tr><th scope="col">Unit</th><th scope="col">Medical</th><th scope="col">Emergencies</th></tr></thead><tbody>'+breakdown+'</tbody></table><p>Medical runs are shown separately for engines. A dash means the source gives no separate count.</p></details>'
+        :'<p class="detail-notes">No annual unit figures were matched to this facility.</p>')
+      +(missing.length?'<p class="detail-notes"><b>Additional listed units</b><br>'+safe(missing.join(", "))+' · No separate annual entry.</p>':"")
+      +(noteList?'<div class="detail-notes note-alert"><b>Published figures</b>'+noteList+'</div>':'')
+      +(h?.note?'<div class="detail-notes"><b>Location note</b><p>'+safe(h.note)+'</p>'+(h.source?'<a href="'+safe(h.source)+'" target="_blank" rel="noopener">Location reference</a>':'')+'</div>':'')
+      +(h?.unitNotes?Object.entries(h.unitNotes).map(([name,note])=>'<p class="detail-notes"><b>'+safe(name)+'.</b> '+safe(note)+'</p>').join(""):"")
+      +(!h?'<p class="detail-notes">'+safe(window.ATLAS.unverified[singleUnit] || "This unit’s quarters could not be verified for the map.")+'</p>':"")
+      +(sourceLinks.length?'<details class="breakdown"><summary>Location and assignment sources</summary><ul>'+sourceLinks.map(url=>'<li><a href="'+safe(url)+'" target="_blank" rel="noopener">'+safe(describeSource(url))+'</a></li>').join("")+'</ul></details>':"")
+      +'<p class="detail-source">Source · <a target="_blank" rel="noopener" href="https://www.fdnewyork.com/randw_'+state.year.slice(2)+'.asp">'+state.year+' Runs and Workers</a></p></div>';
+  }
+  function draw() {
+    populate();markSelection();renderLegend();renderComparisonTray();
+    const h=byId.get(state.selectedId);
+    window.AtlasExplore?.renderSearch();
+    if(state.place)window.AtlasExplore.renderPlace(state.place); else if(h||state.selectedUnit) showDetail(h,state.selectedUnit); else listRows();
+    if(h)window.AtlasExplore?.enrichHouse(h);
+    el("clearSearch").hidden=!state.query;
+    el("clearFilters").disabled=!(state.query||state.type||state.borough||state.division||state.battalion||h||state.selectedUnit||state.place);
+    el("factHouses").textContent=houses.length;
+    el("factUnits").textContent=visibleRows().size;
+    el("status").textContent=h?"Selected "+h.name:displayedHouses.length+" "+(displayedHouses.length===1?"house":"houses")+" and "+displayedUnits.length+" "+(displayedUnits.length===1?"unit":"units")+" match.";
+  }
+  function syncSelectionRoute() {
+    if(state.selectedId)window.AtlasExplore?.route("house",state.selectedId);
+    else if(state.place?.kind==="box")window.AtlasExplore?.route("box",state.place.id);
+  }
+  function focusHeading() { el("panelTitle")?.focus({preventScroll:true}); }
+  function revealDistricts() {
+    const strip=el("districtStrip");
+    if(window.matchMedia("(max-width: 800px)").matches||strip.getBoundingClientRect().top<0||
+      el("mapCanvas").getBoundingClientRect().bottom>window.innerHeight)strip.scrollIntoView({block:"start"});
+  }
+  function selectDistrict(name) {
+    state.district=name||null;
+    state.selectedUnit=state.district;
+    markSelection();
+    for(const button of el("sideBody").querySelectorAll("button[data-district]"))
+      button.closest("tr").classList.toggle("chosen-unit",button.dataset.district===name);
+    el("status").textContent=name?name+" district selected":"Showing all company districts at this house";
+    map.reset();
+    window.AtlasExplore?.route("house",state.selectedId);
+    revealDistricts();
+  }
+  function backToDirectory() {
+    forgetSelection();
+    draw();
+    if(displayedHouses.length===1)map.focus(displayedHouses[0]);
+    el("sideBody").scrollTop=scrollMemory;focusHeading();
+  }
+  el("districtStrip").addEventListener("click",e=>{
+    const b=e.target.closest("button");
+    if(b?.hasAttribute("data-back"))backToDirectory();
+    else if(b?.hasAttribute("data-district"))selectDistrict(b.dataset.district);
+  });
+  function selectHouse(id, unit) {
+    if(!byId.has(id)) return;
+    if(!state.selectedId)scrollMemory=el("sideBody").scrollTop;
+    const match=displayedHouses.find(item=>item.id===id);
+    const direct=match?.active.length===1?match.active[0]:null;
+    const words=canonical(state.query).split(" ").filter(Boolean);
+    const filtered=direct&&(state.type||words.length&&matches(indexed(aliases(direct)),words));
+    window.AtlasExplore?.clearTarget();
+    state.place=null;state.selectedId=id;state.selectedUnit=unit;
+    state.district=unit||(filtered?direct.name:null);
+    draw();el("sideBody").scrollTop=0;
+    map.reset();
+    focusHeading();
+    window.AtlasExplore?.route("house",id);
+    selectionChanged({house:byId.get(id)});
+  }
+  function selectUnit(name) {
+    const h=home.get(name);
+    if(h) { selectHouse(h.id,name);return; }
+    scrollMemory=el("sideBody").scrollTop;forgetSelection();state.selectedUnit=name;draw();el("sideBody").scrollTop=0;focusHeading();
+  }
+  function resetFilters() {
+    state.query="";state.type="";state.borough="";state.division="";state.battalion="";el("battalionFilter").value="";
+    el("search").value="";el("borough").value="";el("unitType").value="";el("division").value="";
+    syncDivisionLink();filterChanged();map.reset();
+  }
+  function filterChanged() {
+    forgetSelection();scrollMemory=0;
+    draw();el("sideBody").scrollTop=0;
+  }
+  el("sidePanel").addEventListener("click",event=>{
+    const b=event.target.closest("button");if(!b)return;
+    if(b.dataset.printBn) window.AtlasGeography.boxBook(Number(b.dataset.printBn));
+    else if(b.dataset.compare) {toggleComparison(b.dataset.compare);el("sidePanel").querySelector("[data-compare]")?.focus({preventScroll:true});}
+    else if(b.hasAttribute("data-back")) backToDirectory();
+    else if(b.hasAttribute("data-district"))selectDistrict(b.dataset.district);
+    else if(b.dataset.view){state.view=b.dataset.view;draw();el("sideBody").scrollTop=0;el("sideHeader").querySelector('[aria-pressed="true"]').focus({preventScroll:true});}
+    else if(b.dataset.house) selectHouse(b.dataset.house,null);
+    else if(b.dataset.unit) selectUnit(b.dataset.unit);
+    else if(b.hasAttribute("data-clear")) resetFilters();
+  });
+  el("search").addEventListener("input",e=>{state.query=e.target.value;filterChanged();if(displayedHouses.length===1)map.focus(displayedHouses[0]);else if(!state.query)map.reset();});
+  el("clearSearch").onclick=()=>{el("search").value="";state.query="";filterChanged();map.reset();el("search").focus();};
+  el("clearFilters").onclick=resetFilters;
+  el("division").onchange=e=>{
+    state.division=e.target.value;
+    syncDivisionLink();filterChanged();
+  };
+  el("showDivisions").onchange=e=>{
+    state.showDivisions=e.target.checked;
+    markSelection();
+  };
+  el("borough").onchange=e=>{state.borough=e.target.value;state.battalion="";el("battalionFilter").value="";filterChanged();};
+  el("unitType").onchange=e=>{state.type=e.target.value;filterChanged();};
+  el("year").onchange=e=>{state.year=e.target.value;draw();syncSelectionRoute();};
+  el("metric").onchange=e=>{state.metric=e.target.value;draw();syncSelectionRoute();el("sideBody").scrollTop=0;};
+  function renderComparisonTray() {
+    const tray=el("compareTray");tray.hidden=!comparison.size;
+    if(!comparison.size) return;
+    tray.innerHTML='<div class="tray-houses"><strong>Compare houses</strong>'+[...comparison].map(id=>'<button type="button" class="tray-chip" data-remove="'+safe(id)+'" aria-label="Remove '+safe(byId.get(id).name)+'">'+safe(byId.get(id).name)+' <span aria-hidden="true">×</span></button>').join("")+'</div>'
+      +'<button class="compare-open" '+(comparison.size<2?'disabled':'')+' data-show-comparison>'+(comparison.size<2?'Choose another house':'Compare '+comparison.size+' houses')+'</button>';
+  }
+  function toggleComparison(id) {
+    if(comparison.has(id)) comparison.delete(id);
+    else if(comparison.size<3) comparison.add(id);
+    draw();
+  }
+  function showComparison() {
+    const rows=visibleRows();
+    el("compareBody").innerHTML='<p class="compare-intro">'+state.year+' annual responses by unit. Companies from the same house can attend the same incident.</p>'+[...comparison].map(id=>{
+      const h=byId.get(id);
+      const resident=h.units.map(n=>rows.get(n)).filter(Boolean);
+      return '<section class="compare-house"><h3>'+safe(h.name)+'</h3><p>'+safe(divisionLabel(h)+' · '+h.borough+' · '+h.address)+'</p>'
+        +(resident.length?'<table class="units-table"><thead><tr><th>Unit</th><th>Runs</th><th>Fires</th><th>All-hands<small>or higher</small></th></tr></thead><tbody>'+resident.map(r=>'<tr><th scope="row">'+safe(r.name)+(r.note?' *':'')+'</th><td>'+format(r.runs)+'</td><td>'+format(r.fires)+'</td><td>'+format(r.allhands)+'</td></tr>').join("")+'</tbody></table>':'<p>No annual activity matched.</p>')
+        +(resident.some(r=>r.note)?'<p class="compare-flag">* Published runs differ from the sum of the categories.</p>':'')+'</section>';
+    }).join("");
+    el("comparison").showModal();
+    el("compareBody").scrollTop=0;
+  }
+  el("compareTray").addEventListener("click",e=>{
+    const button=e.target.closest("button");if(!button)return;
+    if(button.dataset.remove)toggleComparison(button.dataset.remove);
+    else if(button.hasAttribute("data-show-comparison")&&comparison.size>=2)showComparison();
+  });
+  el("closeComparison").onclick=()=>el("comparison").close();
+  el("comparison").addEventListener("click",e=>{if(e.target===el("comparison"))el("comparison").close();});
+  function showGuide() { const dialog=el("guide"); if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+  el("openGuide").onclick=showGuide; el("footerGuide").onclick=showGuide;
+  el("closeGuide").onclick=()=>el("guide").close();
+  el("guide").addEventListener("click",e=>{if(e.target===el("guide"))el("guide").close();});
+  window.AtlasApp = {
+    state, draw, selectHouse, backToDirectory, resetFilters, jurisdiction,
+    selectPlace(place) {
+      forgetSelection();
+      state.place=place;
+      draw(); el("sideBody").scrollTop=0;
+      selectionChanged({place});
+    }
+  };
+  const unresolved=stats["2025"].filter(r=>!home.has(r.name)).map(r=>r.name);
+  el("guideBody").innerHTML='<h3>Which year am I looking at?</h3><p>2025 is the newest complete calendar year of company figures verified as of December 7, 2026. Use the year selector for the same measures in 2024. The location directory applies to both years.</p>'
+    +'<h3>What does a pin mean?</h3><p>One pin marks one listed facility. Color shows the highest count among the units matching your filters there. The small unit label in each directory row tells you whose count it is. Open the house to compare everyone quartered there.</p>'
+    +'<h3>Do the outlines show first-due areas?</h3><p>No. Select a pin or a house to see <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions" target="_blank" rel="noopener">NYC’s administrative fire company districts</a> (26D, November 2026). At shared quarters, select a company to isolate its outline or choose All. A company can be quartered outside its district.</p>'
+    +'<p>FDNY uses <a href="https://www.nyc.gov/assets/fdny/downloads/pdf/about/admin-award-2013.pdf#page=14" target="_blank" rel="noopener">assignments by alarm box or street address</a>. You cannot determine who responds first from these outlines. Use the atlas for general orientation only.</p>'
+    +'<p>The December 9, 2026 check matched 197 engines, 143 ladders and 8 squads at 211 locations. The city layer omits separate districts for rescues, marine companies and other specialty units. The map shows the same districts for both activity years.</p>'
+    +'<h3>How do division areas work?</h3><p>The outlines show the nine fire divisions in the city’s <a href="https://data.cityofnewyork.us/d/68m2-uzcb" target="_blank" rel="noopener">Fire Divisions dataset</a> (release 26C, November 2026). Each mapped address is matched to its geographic division. The Division area filter shows houses and resident units at those addresses. Company command assignments appear separately in the house details. Special operations units can serve across division lines.</p>'
+    +'<dl class="definitions"><dt>Runs</dt><dd>The published total responses for one unit. Several companies can respond to the same incident, so the sum measures company responses. An incident can appear in more than one company’s count.</dd><dt>Fires</dt><dd>Responses the annual table classifies as fires. This is broader than working structural fires.</dd><dt>All-hands or higher</dt><dd>The published count for that unit at incidents reported at the all-hands level or above. Read it separately from total runs. Use this column on its own when comparing companies.</dd><dt>Emergency breakdown</dt><dd>The source separates medical runs and other emergencies for engines. For most other units, it gives a single emergencies count. A dash means the source provides no separate value.</dd></dl>'
+    +'<h3>What is covered?</h3><p>All '+stats["2025"].length+' units in the annual report are in the Units directory, including engines, ladders, squads, rescues, marine and special units, battalions, and divisions. The location list combines published permanent quarters with separately identified specialty and seasonal sites. A facility without matched activity is shown in gray.</p>'
+    +(unresolved.length?'<details><summary>Units with unverified quarters ('+unresolved.length+')</summary><p>'+safe(unresolved.join(", "))+'. Their activity is searchable under Units.</p></details>':'')
+    +'<p>Firehouse addresses refer to listed quarters. The map does not track dispatch locations or indicate whether a unit is currently in service. Neighborhood names come from City Planning statistical areas.</p>'
+    +'<h3>Published discrepancies</h3><p>In 2025, Engine 50, Engine 65, Engine 307, Ladder 111, and Division 14 have category totals that differ from their published runs. The original figures are preserved and flagged in those unit records.</p>'
+    +'<h3>Sources</h3><ul class="sources"><li><a href="https://www2.census.gov/geo/tiger/TIGER2025/ROADS/" target="_blank" rel="noopener">2025 Census TIGER/Line roads</a> · Street names and simplified road lines for the five boroughs.</li><li><a href="https://www.fdnewyork.com/rnwindex.asp" target="_blank" rel="noopener">Runs and Workers archive</a> · Credits the FDNY Bureau of Operations. Annual tables for <a href="https://www.fdnewyork.com/randw_25.asp" target="_blank" rel="noopener">2025</a> and <a href="https://www.fdnewyork.com/randw_24.asp" target="_blank" rel="noopener">2024</a>.</li><li><a href="https://data.cityofnewyork.us/d/hc8x-tcnd" target="_blank" rel="noopener">NYC Open Data firehouse listing</a> · Base addresses and coordinates. Cross-checked with the <a href="https://www.fdnyfoundation.org/2026-fdny-open-house/" target="_blank" rel="noopener">October 2026 FDNY Open House</a> list and the <a href="https://www.fdnewyork.com/add_main.asp" target="_blank" rel="noopener">firehouse directory</a>.</li><li><a href="https://data.cityofnewyork.us/d/gthc-hcne" target="_blank" rel="noopener">Borough shorelines</a> and <a href="https://data.cityofnewyork.us/d/9nt8-h7nd" target="_blank" rel="noopener">neighborhood tabulation areas</a> · NYC Department of City Planning, November 2026 release. Surrounding land and water come from the <a href="https://www.census.gov/geographies/mapping-files/2025/geo/carto-boundary-file.html" target="_blank" rel="noopener">2025 U.S. Census Bureau boundaries</a> and TIGER/Line hydrography.</li></ul>';
+  draw();
+})();

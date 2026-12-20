@@ -1,0 +1,143 @@
+/* An independent New York firehouse map, set like a printed station index. */
+@font-face {
+  font-family:"Barlow Condensed";font-style:normal;font-weight:600;
+  font-display:swap;src:url("fonts/BarlowCondensed-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family:"Barlow Condensed";font-style:normal;font-weight:700;
+  font-display:swap;src:url("fonts/BarlowCondensed-Bold.woff2") format("woff2");
+}
+:root {
+  --station-type:"Barlow Condensed","Arial Narrow",sans-serif;
+  --signal:#a52c2d;--signal-dark:#7c1f21;
+  --paper:#f4f1e9;--surface:#fffcf4;--soft:#eeebe2;--line:#d1cabe;
+  --ink:#272823;--sub:#54544c;--muted:#63635b;
+  --accent:var(--signal);--accent-dark:var(--signal-dark);--accent-soft:#f7ebe3;
+  --mast:#292822;--navy:#34332c;--focus:#076d89;--radius:2px;
+}
+.atlas-mast {
+  min-height:78px;padding:9px 23px 10px;gap:12px;
+  color:var(--ink);background:var(--surface);border:0;border-top:5px solid var(--signal);
+}
+.atlas-brand {gap:12px}
+.station-mark {display:block;width:54px;height:54px;background:var(--signal);flex:none}
+.atlas-brand h1 {display:grid;gap:2px;font:700 43px/.91 var(--station-type);letter-spacing:.002em;text-transform:uppercase}
+.atlas-brand .brand-place {color:var(--signal-dark);font:700 12px/1 var(--ui-mono);letter-spacing:.18em}
+.atlas-name {display:block}
+.mast-right {align-self:stretch;align-items:center;gap:0}
+.atlas-count {min-width:80px;display:grid;gap:2px;padding:0 17px;border-left:1px solid var(--line);color:var(--sub);font:600 10px/1.1 var(--ui-mono);letter-spacing:.09em;text-transform:uppercase}
+.atlas-count b {font:700 27px/.95 var(--station-type);color:var(--ink);letter-spacing:.015em}
+.mast-help {margin-left:8px;min-height:36px;padding:7px 12px;border:1px solid #55564d;border-radius:0;color:var(--ink);background:transparent}
+.mast-help:hover,.mast-help:focus-visible {background:#eee8da}
+.area-nav {padding:0 19px;gap:16px;background:var(--mast);border:0}
+.area-label {color:#e6ded0;font:600 13px/1 var(--station-type);text-transform:uppercase;letter-spacing:.09em}
+.area-tabs {gap:0}
+.area-tabs button {border:0;border-radius:0;min-height:38px;padding:7px 16px;color:#faf7ed;font:600 17px/1 var(--station-type);text-transform:uppercase;letter-spacing:.048em}
+.area-tabs button:hover {background:#47443d;color:#fff}
+.area-tabs button[aria-pressed=true] {color:white;background:var(--signal);box-shadow:inset 0 -3px #e2b06f}
+.area-tabs button:focus-visible {outline-offset:-3px;outline-color:white}
+.atlas-sidebar {border:0;background:var(--surface)}
+.atlas-search {background:var(--paper);border-bottom:1px solid #aaa494}
+.search-label-row>label,.activity-title,.tool-menu h3,.district-title,.filter-sheet label,.base-choice,.bn-section strong {
+  font-family:var(--station-type);font-weight:700;letter-spacing:.045em;text-transform:uppercase;
+}
+.search-label-row>label {font-size:20px;line-height:1.1}
+.search-wrap,.filter-sheet select,.base-choice select,#printBoxBook,#clearFilters,.compact-select select,.tool-menu,.tool-button,.locate-button,#exploreResults:not([hidden]),.atlas-place-actions button,.lookup-address,.house-actions button,.back-button,.compare-pick,.seg,.seg button,.dialog-close,dialog,.alarm-box-card,.breakdown,.geographic-division {border-radius:2px}
+.search-wrap {background:#fffef9;border-color:#bcb6a7;box-shadow:none}
+.filter-link,.filter-link .ui-icon,.search-wrap>.ui-icon {color:#4e4c43}
+.filter-count {color:white;background:var(--signal)}
+#sidePanel .side-header {border-bottom:2px solid var(--ink)}
+.side-header:has(.seg) .panel-title,.panel-title,#sidePanel .detail-head h2,.guide-head h2,.empty h3,.compare-house h3 {
+  font:700 27px/1.1 var(--station-type);letter-spacing:.012em;text-transform:uppercase;
+}
+#sidePanel .detail-head h2 {font-size:31px}
+.side-header .seg {border-radius:2px}
+.side-header:has(.seg) .seg {padding:0;border:1px solid #aca99a;gap:0;background:transparent}
+.seg button {min-height:28px;padding:3px 8px;font-weight:650}
+.seg button[aria-pressed=true] {border-radius:0;color:var(--surface);background:var(--mast);box-shadow:none}
+.seg button[aria-pressed=true] span {color:#e6dfd1}
+.seg button:hover:not([aria-pressed=true]) {background:var(--soft);color:var(--ink)}
+.side-header .column-head {color:#55554b;font-size:10px}
+.house-row {padding-block:12px;border-color:var(--line);background:var(--surface)}
+.house-row:nth-of-type(even) {background:#f8f5ec}
+.house-row:hover,.house-row:focus-visible {background:#f2e9dc;box-shadow:inset 3px 0 var(--signal)}
+.row-title {display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;color:var(--ink);line-height:1.1}
+.station-plate {display:inline-flex;align-items:baseline;gap:.26em;white-space:nowrap;line-height:1}
+.plate-type {font:600 14px/1 var(--station-type);text-transform:uppercase;letter-spacing:.025em}
+.station-plate b {font:700 25px/.95 var(--station-type);letter-spacing:-.025em}
+.plate-separator {color:#a59d8e;font:400 16px/1 var(--station-type);padding-inline:1px}
+.station-name {font:600 20px/1.05 var(--station-type)}
+.row-address {font-size:12px;color:var(--sub)}
+.row-value {font:700 20px/1.05 var(--station-type);font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#292b24}
+.row-value small {margin-top:2px;color:#656356;font:600 10px/1 var(--ui-mono)}
+.bn-section {color:#f9f6ed;background:#3b3a33;border:0}
+.bn-section strong {font-size:15px}.bn-section button {color:#fff6df}
+.map-tools {min-height:42px;background:#f6f3e9;border-bottom:1px solid #aba99b}
+.map-title h2 {font:700 21px/1 var(--station-type);letter-spacing:.048em;text-transform:uppercase}
+.tool-button {font-weight:630;color:#45463f;border-color:transparent}
+.tool-button:hover,.tool-button[aria-expanded=true] {border-color:#c6beac;background:#e8e3d6;color:#34332a}
+.tool-button[aria-expanded=true] {box-shadow:inset 0 -2px var(--signal)}
+.tool-menu,.guide-head {border-top:3px solid var(--signal);background:var(--surface)}
+.tool-menu {box-shadow:3px 4px 0 #332c251a}
+.tool-menu h3 {font-size:22px}
+.layer-list input {accent-color:var(--signal)}
+.map-frame {border:solid #aaa99d;border-width:0 0 1px}
+.fire-map[data-basemap=light] {
+  --fm-water:#dbe4e1;--fm-land:#f8f4e5;--fm-context:#e6e6dd;
+  --fm-park:#dce2c9;--fm-wild:#e0e5d3;--fm-zone:#d2d1c1;--fm-ink:#343932;
+  --fm-water-ink:#536e70;--fm-label-halo:#faf7e9;--fm-shore:#97aba6;
+  --fm-road:#fffef6;--fm-arterial:#bfbca5;
+  background-image:radial-gradient(circle,#536b6526 .55px,transparent .85px);background-size:5px 5px;
+}
+.fire-map .fm-borough {font:700 16px/1 var(--station-type);letter-spacing:1.3px}
+.fire-map .fm-house-tag {font:700 12px/1 var(--station-type);letter-spacing:.12px}
+.fire-map .fm-controls,.locate-button {border-radius:2px;border-color:#96968a;box-shadow:1px 2px 0 #27282225}
+.locate-button {background:var(--surface);color:var(--ink)}
+.north-mark {color:#252821}
+.north-mark i {background:linear-gradient(90deg,#30362c 50%,#b1b4a5 50%)}
+.district-strip {background:var(--mast);color:#fffdf3;border-color:#4a463a}
+.district-strip p {color:#e6e1d5}
+.district-options button,.district-options span {border-radius:2px;border-color:#928e80}
+.district-options button[aria-pressed=true] {background:#fbf7eb;color:#28271e}
+.activity-bar {background:var(--surface);border:0;padding:9px 16px 10px}
+.activity-title {font-size:18px}.compact-select select {background-color:var(--paper);border-color:#bcb7a7}
+.legend {color:var(--ink)}
+.legend i {border-radius:2px}
+.atlas-footer {background:#eae6da;border-color:#c5bfaf;color:#514f45}
+.atlas-place-actions button,.lookup-address {background:var(--paper);color:var(--ink);border-color:#c3bcab}
+.detail-section-title h3,.place-detail h3,.building-fold summary,.compare-house h3 {font-family:var(--station-type);font-size:21px;line-height:1.1}
+.units-table th {background:var(--paper);color:#4a4940}
+.units-table tbody th {color:var(--ink)}
+.alarm-box-card {background:#f6f2e7}
+.geographic-division {color:#353831;background:#eeeee1;border-color:#bcbca9}
+@media(min-width:801px) {
+  .atlas-shell {grid-template-columns:minmax(0,1fr) var(--side-width);grid-template-areas:"map sidebar" "compare compare"}
+  .atlas-shell.index-closed {grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "compare"}
+  .atlas-sidebar {border-left:2px solid #484b40}
+  .atlas-search {padding-top:15px}
+}
+@media(max-width:800px) {
+  .atlas-mast {min-height:58px;padding:6px 13px 7px;gap:6px;border-top-width:4px}
+  .atlas-count {display:none}
+  .station-mark {width:42px;height:42px}.atlas-brand {gap:9px}
+  .atlas-brand h1 {font-size:30px;gap:2px}
+  .atlas-brand .brand-place {font-size:9px;letter-spacing:.16em}
+  .mast-help {min-height:34px;padding:5px 8px;margin:0}
+  .area-nav {padding:0 5px}
+  .area-tabs button {min-height:36px;padding:7px 10px;font-size:16px}
+  .map-tools {min-height:38px}
+  .atlas-search {padding-block:8px}
+  .search-label-row>label {font-size:16px}
+  .activity-title {font-size:16px}
+  .activity-bar {padding:6px 11px 7px}
+  .side-header:has(.seg) .panel-title {font-size:25px}
+  .house-row {padding-block:10px}
+}
+@media print {
+  .station-mark {display:none}
+  body.print-place .atlas-mast {border:0;border-bottom:3px double black;padding:0 0 10px}
+  body.print-place .atlas-brand h1 {font-size:22pt}
+  body.print-place .brand-place {font-size:9pt;color:black}
+  body.print-place #sidePanel .side-header {border:0;border-bottom:1px solid black}
+  body.print-place .atlas-name {color:black}
+}

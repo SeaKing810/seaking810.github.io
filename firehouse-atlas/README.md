@@ -1,0 +1,58 @@
+# NYC Firehouse Atlas
+
+[Open the interactive map](https://seaking810.github.io/firehouse-atlas/) · [Explore Engine 163 and Ladder 83](https://seaking810.github.io/firehouse-atlas/atlas.html#house/bin-5010816) · [Alternate live demo](https://nyc-firehouse-atlas-2025.seanmckenna810.chatgpt.site/atlas.html)
+
+## Why I built it
+
+At the fire academy, I could memorize a company number and still have trouble placing it on a map. To figure out where a house was, which other companies shared its quarters, how it fit into the battalion and division, and how busy it was, my classmates and I would jump between three or four sources.
+
+I built the atlas so someone in my squad could tap a firehouse and answer those questions on a phone. When I shared it with classmates, they told me that seeing the house numbers and boundaries together saved them the back-and-forth between sources.
+
+[![Citywide view with color-coded firehouses, division outlines, and the searchable directory](citywide.jpg)](https://seaking810.github.io/firehouse-atlas/)
+
+## Try it with a Staten Island house
+
+Search for **E163** and select **Engine 163 / Ladder 83** at 875 Jewett Avenue. Both companies share an address in Battalion 22, Division 8. Their 2025 figures tell different stories.
+
+| Company | Total runs | Fire responses | All-hands or higher |
+| --- | ---: | ---: | ---: |
+| Engine 163 | 2,474 | 306 | 46 |
+| Ladder 83 | 1,608 | 271 | 50 |
+
+The engine had more total runs. The ladder responded to four more all-hands or higher incidents. That distinction is why the atlas lets you change the activity metric. Select **Compare house** at two or three locations to see the companies together.
+
+## How it works
+
+- **One pin per location.** The directory links 224 locations to annual records for 466 units. Multiple companies can attend the same incident. Each pin uses the highest matching unit count for the chosen metric, and the detail panel shows the figures for each company.
+- **Geography and assignments.** The map draws administrative company, battalion and division boundaries. A house's geographic area and a unit's command assignment are stored separately because a company can be quartered outside its district. First-due assignments depend on the incident location and dispatch information.
+- **Sharing and mobile use.** A link can reopen a specific house, company or alarm box. When a three-house comparison crowded the phone screen, I changed the selection panel to grow with the list and made the results scroll beneath a fixed header.
+- **Offline access.** After a complete visit on a supported browser, the service worker caches the directory, street map, district layers and local records. Address lookup, aerial imagery and external run cards require a connection.
+
+## Code and data
+
+The app runs in the browser with HTML, CSS, JavaScript and SVG. The checked-in data is a snapshot. The year selector covers 2024 and 2025, and the map uses the same location directory for both years.
+
+| File | Responsibility |
+| --- | --- |
+| [app.js](app.js) | Filters, activity metrics, house details and comparisons |
+| [map.js](map.js) | Interactive SVG map, street labels, zoom, pan and overlays |
+| [geography.js](geography.js) | Geographic lookups and printable battalion box books |
+| [explore.js](explore.js) | Search, selected places and shareable links |
+| [data.js](data.js) | Firehouses, units, assignment references and annual totals |
+| [sw.js](sw.js) | Offline assets and navigation fallback |
+
+## Run a local copy
+
+Download the repository ZIP and extract it, or clone the repository. From the repository root, run this command with Python 3.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the local atlas](http://127.0.0.1:8000/firehouse-atlas/). The whole app lives in this folder. Its map and company data are included, and the local server lets the browser load the street file. Local development skips service worker registration so edits show up on refresh.
+
+## Sources and scope
+
+This independent project is for study and orientation. It shows historical company activity and administrative districts. Use official dispatch systems for operational decisions.
+
+The in-app **Data guide** includes source dates, coverage gaps and discrepancies in published totals. The main sources are the [NYC firehouse listing](https://data.cityofnewyork.us/d/hc8x-tcnd), [NYC Planning fire districts](https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions), [Runs and Workers annual tables](https://www.fdnewyork.com/rnwindex.asp), [physical alarm box inventory](https://data.cityofnewyork.us/d/v57i-gtxb) and [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/). The bundled Barlow Condensed fonts include their [SIL Open Font License](fonts/OFL.txt).
