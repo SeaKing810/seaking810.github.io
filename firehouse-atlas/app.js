@@ -38,6 +38,7 @@
     return String(s ?? "").normalize("NFKD").toLowerCase()
       .replace(/\b(?:engine|ladder|squad|rescue|battalion|division|marine|tower ladder)\s+(?:company\s+)?(?=\d)/g, word => ({engine:"e",ladder:"l",squad:"sq",rescue:"r",battalion:"b",division:"d",marine:"m","tower ladder":"l"}[word.trim().replace(/\s+company$/,"")] || word))
       .replace(/\b(eng|lad|tl|e|l|sq|r|b|d|m)\s*[-#.]?\s*0*(\d+)\b/g, (_,kind,n)=>({eng:"e",lad:"l",tl:"l"}[kind] || kind)+n)
+      .replace(/[’']/g,"").replace(/[\u0300-\u036f]/g,"")
       .replace(/[^a-z0-9]+/g," ").trim();
   }
   const queries = new Map();
@@ -53,12 +54,75 @@
   function aliases(row) {
     return row.number == null ? row.name : row.name+" "+(abbreviations[row.type] || row.type)+row.number+" "+row.number;
   }
+  // Names are attached to a building. Only an explicitly attributed name
+  // narrows a match to one resident company, keeping the pin metric honest.
+  const directory = window.ATLAS_NICKNAMES || {houses:{}, sources:[]};
+  const nicknameStatus = {former:"Former", reported:"Community name", building:"Building"};
+  const nicknames = h => directory.houses[h?.id] || [];
+  const forCompany = (n,unit) => n.unit ? n.unit===unit : /^(Engine|Ladder|Squad|Rescue|Marine|Hazmat) /.test(unit);
+  const nameIndex = new Map();
+  for(const list of Object.values(directory.houses)) for(const n of list) {
+    nameIndex.set(n,[n.name,...(n.aliases||[])].map(name=>indexed(name.replace(/&/g," and "))));
+  }
+  const nameKey = s=>canonical(s.replace(/&/g," and ")).replace(/^the /,"");
+  function exactNickname(n,key) {
+    return key && nameIndex.get(n).some(v=>v.replace(/^the /,"")===key);
+  }
+  function nicknameMatches(n,words) {
+    return words.length && nameIndex.get(n).some(s=>matches(s,words));
+  }
+  function shortScope(n) {
+    const company=n.unit?.replace(/^(Engine|Ladder|Squad|Rescue|Marine) (\d+)$/,(_,kind,num)=>abbreviations[kind]+num);
+    return [company,nicknameStatus[n.status]].filter(Boolean).join(" ");
+  }
+  function nicknameText(h,unit=null) {
+    const list=nicknames(h).filter(n=>!unit||forCompany(n,unit));
+    if(!list.length)return "";
+    const words=canonical(state.query).split(" ").filter(Boolean);
+    const key=nameKey(state.query);
+    const exact=list.filter(n=>exactNickname(n,key));
+    const hits=exact.length?exact:list.filter(n=>nicknameMatches(n,words));
+    const seen=new Set();
+    // Keep one name per company in compact views, surfacing a matching alias first.
+    return (hits.length?hits:list).filter(n=>{
+      const group=n.unit||"house";
+      if(seen.has(group))return false;
+      seen.add(group);return true;
+    }).map(n=>(n.status?nicknameStatus[n.status]+" · ":"")+n.name).join("  /  ");
+  }
+  function nicknameLine(h,unit) {
+    const text=nicknameText(h,unit);
+    return text?'<span class="row-nickname">'+safe(text)+'</span>':"";
+  }
+  function nicknameBlock(h) {
+    const groups=new Map();
+    for(const n of nicknames(h)) {
+      const key=shortScope(n);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(n.name);
+    }
+    if(!groups.size)return "";
+    return '<div class="house-nicknames" role="group" aria-label="Nicknames">'+[...groups].map(([label,names])=>
+      '<div>'+(label?'<span class="nickname-scope">'+safe(label)+'</span> ':"")+safe(names.join(" · "))+'</div>'
+    ).join("")+'</div>';
+  }
+  function nicknameSources(h) {
+    const names=nicknames(h);
+    if(!names.length)return "";
+    return '<details class="breakdown nickname-sources"><summary>Nickname sources</summary>'
+      +'<p>Local names vary by company and era. A company number identifies a name specific to that unit.</p>'
+      +names.map(n=>'<p><b>'+safe([shortScope(n),n.name].filter(Boolean).join(" · "))+'</b><br>'
+        +n.refs.map(ref=>{
+          const [label,url]=directory.sources[ref];
+          return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+safe(label)+'</a>';
+        }).join(" · ")+'</p>').join("")+'</details>';
+  }
   function houseIndex(h) { return indexed([h.name,h.address,h.area,h.borough,...h.units].join(" ")); }
   function visibleRows() { return yearRows[state.year]; }
   function metricValue(row) { return row?.[fieldFor[state.metric]] ?? null; }
   function descending(a,b) { return (b ?? -1) - (a ?? -1); }
   function ranked(rows) { return [...rows].sort((a,b)=>descending(metricValue(a),metricValue(b)) || textSort(a.name,b.name)); }
-  function classifyRows(h, words, rows) {
+  function classifyRows(h, words, rows, key) {
     if (state.battalion && String(jurisdiction(h).battalion)!==state.battalion) return null;
     if (state.borough && h.borough !== state.borough) return null;
     if (state.division && String(divisionOf(h)) !== state.division) return null;
@@ -66,17 +130,26 @@
     const candidates = residents.filter(r=>!state.type || r.type===state.type);
     if (!candidates.length && (state.type || residents.length)) return null;
     const directMatches = words.length ? candidates.filter(r=>matches(indexed(aliases(r)), words)) : candidates;
-    if (!directMatches.length && words.length && !matches(houseIndex(h),words)) return null;
-    const active = ranked(directMatches.length ? directMatches : candidates);
+    const exact=words.length ? nicknames(h).filter(n=>exactNickname(n,key)) : [];
+    const hits=exact.length ? exact : words.length ? nicknames(h).filter(n=>nicknameMatches(n,words)) : [];
+    const nameMatches=hits.length ? candidates.filter(r=>hits.some(n=>forCompany(n,r.name))) : [];
+    const nicknameHit=hits.length && (nameMatches.length || !state.type && hits.some(n=>!n.unit));
+    if (!directMatches.length && words.length && !nicknameHit && !matches(houseIndex(h),words)) return null;
+    const active = ranked(directMatches.length ? directMatches : nameMatches.length ? nameMatches : candidates);
     const value = metricValue(active[0]);
-    return {id:h.id, lon:h.lon, lat:h.lat, borough:h.borough, division:divisionOf(h), label:h.name, h, active, value};
+    return {id:h.id, lon:h.lon, lat:h.lat, borough:h.borough, division:divisionOf(h), label:h.name, nickname:nicknameText(h), exactName:!!(nicknameHit && exact.length), h, active, value};
   }
   function populate() {
     const rows = visibleRows();
     const normalized = canonical(state.query);
     const words = normalized ? normalized.split(" ") : [];
-    displayedHouses = houses.map(h=>classifyRows(h, words, rows)).filter(Boolean)
+    const key = nameKey(state.query);
+    displayedHouses = houses.map(h=>classifyRows(h, words, rows, key)).filter(Boolean)
       .sort((a,b)=>descending(a.value,b.value) || textSort(a.label,b.label));
+    // Avoid incidental substring matches (e.g. "Ten House" matching StaTEN).
+    // Keep single-word geographic searches such as Bushwick available.
+    if ((words.length>1 || key.length<=3) && displayedHouses.some(x=>x.exactName))
+      displayedHouses = displayedHouses.filter(x=>x.exactName);
     const allowedHouses = new Set(displayedHouses.map(x=>x.id));
     displayedUnits = ranked([...rows.values()].filter(row=>{
       if (state.type && row.type!==state.type) return false;
@@ -85,6 +158,7 @@
       if (!allowedHouses.has(h.id)) return false;
       if (!words.length) return true;
       if (matches(indexed(aliases(row)), words)) return true;
+      if (nicknames(h).some(n=>forCompany(n,row.name)&&nicknameMatches(n,words))) return true;
       const physical = indexed([h.address,h.area,h.borough].join(" "));
       if (matches(physical,words)) return true;
       return words.length>1 && matches(houseIndex(h),words);
@@ -185,7 +259,7 @@
       if(state.query && !el("exploreResults").hidden && el("exploreResults").querySelector("button[data-result]")){
         el("sideBody").innerHTML='<div class="empty"><p>Choose a place from the search results above.</p></div>';return;
       }
-      el("sideBody").innerHTML='<div class="empty"><h3>No matches</h3><p>Try a company number, street, or a different filter.</p><button class="back-button" data-clear>Clear filters</button></div>';
+      el("sideBody").innerHTML='<div class="empty"><h3>No matches</h3><p>Try a nickname, company number, street, or a different filter.</p><button class="back-button" data-clear>Clear filters</button></div>';
     } else {
       el("sideBody").innerHTML=items.map(item=>{
         const h=asHouse?item.h:home.get(item.name);
@@ -196,7 +270,7 @@
         const section=groupByBattalion && previousBattalion!==bn ? '<div class="bn-section"><strong>'+safe(bn?'Battalion '+bn:'Other locations')+'</strong>'+(bn?'<button type="button" data-print-bn="'+bn+'">Print box book</button>':'')+'</div>' : '';
         previousBattalion=bn;
         return section+'<button type="button" class="house-row" '+(asHouse?'data-house="'+safe(h.id)+'"':'data-unit="'+safe(item.name)+'"')+'>'
-          +'<span class="row-main"><span class="row-title">'+stationPlates(title)+'</span><span class="row-address">'+safe(location)+'</span></span>'
+          +'<span class="row-main"><span class="row-title">'+stationPlates(title)+'</span>'+nicknameLine(h,asHouse?null:item.name)+'<span class="row-address">'+safe(location)+'</span></span>'
           +'<span class="row-value">'+format(val)+(driver?'<small>'+safe(driver)+'</small>':'')+'</span></button>';
       }).join("");
     }
@@ -221,6 +295,7 @@
     };
     el("sideHeader").innerHTML='<button type="button" class="back-button" data-back>‹ Back to directory</button>'
       +'<div class="detail-head"><h2 class="panel-title" id="panelTitle" tabindex="-1">'+safe(head)+'</h2></div>'
+      +nicknameBlock(h)
       +'<p class="detail-address">'+safe(h?[h.address,h.borough].filter(Boolean).join(" · "):"Quarters unverified")+'</p>'
       +(h?.area?'<p class="detail-area">'+safe(h.area)+'</p>':"")
       +(h?'<p class="geographic-division">'+safe(divisionLabel(h))+' area</p>':"")
@@ -243,6 +318,7 @@
       +(h?.note?'<div class="detail-notes"><b>Location note</b><p>'+safe(h.note)+'</p>'+(h.source?'<a href="'+safe(h.source)+'" target="_blank" rel="noopener">Location reference</a>':'')+'</div>':'')
       +(h?.unitNotes?Object.entries(h.unitNotes).map(([name,note])=>'<p class="detail-notes"><b>'+safe(name)+'.</b> '+safe(note)+'</p>').join(""):"")
       +(!h?'<p class="detail-notes">'+safe(window.ATLAS.unverified[singleUnit] || "This unit’s quarters could not be verified for the map.")+'</p>':"")
+      +nicknameSources(h)
       +(sourceLinks.length?'<details class="breakdown"><summary>Location and assignment sources</summary><ul>'+sourceLinks.map(url=>'<li><a href="'+safe(url)+'" target="_blank" rel="noopener">'+safe(describeSource(url))+'</a></li>').join("")+'</ul></details>':"")
       +'<p class="detail-source">Source · <a target="_blank" rel="noopener" href="https://www.fdnewyork.com/randw_'+state.year.slice(2)+'.asp">'+state.year+' Runs and Workers</a></p></div>';
   }
@@ -296,11 +372,13 @@
     const match=displayedHouses.find(item=>item.id===id);
     const direct=match?.active.length===1?match.active[0]:null;
     const words=canonical(state.query).split(" ").filter(Boolean);
-    const filtered=direct&&(state.type||words.length&&matches(indexed(aliases(direct)),words));
+    const filtered=direct&&(state.type||words.length&&(matches(indexed(aliases(direct)),words)
+      || nicknames(match.h).some(n=>n.unit===direct.name&&nicknameMatches(n,words))));
     window.AtlasExplore?.clearTarget();
     state.place=null;state.selectedId=id;state.selectedUnit=unit;
     state.district=unit||(filtered?direct.name:null);
     draw();el("sideBody").scrollTop=0;
+    el("sidePanel").parentElement.scrollTop=0;
     map.reset();
     focusHeading();
     window.AtlasExplore?.route("house",id);
@@ -362,7 +440,7 @@
     el("compareBody").innerHTML='<p class="compare-intro">'+state.year+' annual responses by unit. Companies from the same house can attend the same incident.</p>'+[...comparison].map(id=>{
       const h=byId.get(id);
       const resident=h.units.map(n=>rows.get(n)).filter(Boolean);
-      return '<section class="compare-house"><h3>'+safe(h.name)+'</h3><p>'+safe(divisionLabel(h)+' · '+h.borough+' · '+h.address)+'</p>'
+      return '<section class="compare-house"><h3>'+safe(h.name)+'</h3>'+nicknameBlock(h)+'<p>'+safe(divisionLabel(h)+' · '+h.borough+' · '+h.address)+'</p>'
         +(resident.length?'<table class="units-table"><thead><tr><th>Unit</th><th>Runs</th><th>Fires</th><th>All-hands<small>or higher</small></th></tr></thead><tbody>'+resident.map(r=>'<tr><th scope="row">'+safe(r.name)+(r.note?' *':'')+'</th><td>'+format(r.runs)+'</td><td>'+format(r.fires)+'</td><td>'+format(r.allhands)+'</td></tr>').join("")+'</tbody></table>':'<p>No annual activity matched.</p>')
         +(resident.some(r=>r.note)?'<p class="compare-flag">* Published runs differ from the sum of the categories.</p>':'')+'</section>';
     }).join("");
@@ -382,6 +460,7 @@
   el("guide").addEventListener("click",e=>{if(e.target===el("guide"))el("guide").close();});
   window.AtlasApp = {
     state, draw, selectHouse, backToDirectory, resetFilters, jurisdiction,
+    hasExactNickname:()=>displayedHouses.some(x=>x.exactName),
     selectPlace(place) {
       forgetSelection();
       state.place=place;
@@ -391,6 +470,8 @@
   };
   const unresolved=stats["2025"].filter(r=>!home.has(r.name)).map(r=>r.name);
   el("guideBody").innerHTML='<h3>Which year am I looking at?</h3><p>2025 is the newest complete calendar year of company figures verified as of December 7, 2026. Use the year selector for the same measures in 2024. The location directory applies to both years.</p>'
+    +'<h3>How do I find a nickname?</h3><p>Try <b>Ten House</b>, <b>Westerleigh Wolfpack</b> or <b>Blue Thunder</b>. A house can have several names. Open it for the full list and expand <b>Nickname sources</b> for references. A label such as L83 ties a name to one company. Searching that name shows its activity on the pin.</p>'
+    +'<p>These are local traditions. Names can change over time, and some are known only from community accounts. A missing name means there was no reliable match. The directory draws on <a href="https://nycfirewire.net/firehouse-profile/" target="_blank" rel="noopener">NYC Fire Wire</a>, the <a href="https://firebellclub.org/nick-names/" target="_blank" rel="noopener">Fire Bell Club of New York</a> and individual company records.</p>'
     +'<h3>What does a pin mean?</h3><p>One pin marks one listed facility. Color shows the highest count among the units matching your filters there. The small unit label in each directory row tells you whose count it is. Open the house to compare everyone quartered there.</p>'
     +'<h3>Do the outlines show first-due areas?</h3><p>No. Select a pin or a house to see <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions" target="_blank" rel="noopener">NYC’s administrative fire company districts</a> (26D, November 2026). At shared quarters, select a company to isolate its outline or choose All. A company can be quartered outside its district.</p>'
     +'<p>FDNY uses <a href="https://www.nyc.gov/assets/fdny/downloads/pdf/about/admin-award-2013.pdf#page=14" target="_blank" rel="noopener">assignments by alarm box or street address</a>. You cannot determine who responds first from these outlines. Use the atlas for general orientation only.</p>'

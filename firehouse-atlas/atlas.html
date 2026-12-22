@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#a52c2d">
-  <meta name="description" content="Explore New York City firehouses, company activity, district boundaries, alarm boxes and historic quarters.">
+  <meta name="description" content="Explore New York City firehouses, nicknames, company activity, district boundaries, alarm boxes and historic quarters.">
   <title>NYC Firehouse Atlas</title>
   <link rel="icon" type="image/svg+xml" href="atlas-door.svg">
   <link rel="stylesheet" href="map.css?v=266ff3814a">
   <link rel="stylesheet" href="app.css?v=5a64f33e4f">
   <link rel="stylesheet" href="atlas.css?v=a902b4a308">
-  <link rel="stylesheet" href="station.css?v=2dcc5b01da">
+  <link rel="stylesheet" href="station.css?v=8d8694ba6d">
 </head>
 <body>
   <a href="#search" class="skip-link">Skip to atlas search</a>
@@ -60,7 +60,7 @@
         </div>
         <div class="search-wrap">
           <svg class="ui-icon" aria-hidden="true"><use href="#i-search"/></svg>
-          <input id="search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Company, alarm box or address">
+          <input id="search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Company, nickname, box or address">
           <button type="button" id="clearSearch" class="clear-search" aria-label="Clear search">
             <svg class="ui-icon" aria-hidden="true"><use href="#i-close"/></svg>
           </button>
@@ -154,6 +154,7 @@
   </dialog>
   <dialog id="comparison" aria-labelledby="compareTitle"><header class="guide-head"><h2 id="compareTitle">House comparison</h2><button id="closeComparison" class="dialog-close" aria-label="Close comparison">×</button></header><div id="compareBody"></div></dialog>
   <script src="data.js?v=0ba0269a23"></script>
+  <script src="nicknames.js?v=8a8dd1898d"></script>
   <script src="divisions.js?v=32f0199580"></script>
   <script src="companies.js?v=1e92cd0389"></script>
   <script src="battalions.js?v=8b701aed1d"></script>
@@ -164,9 +165,9 @@
   <script src="history.js?v=656cdee772"></script>
   <script src="boxes.js?v=95dce53a0e"></script>
   <script src="address.js?v=a108d10eeb"></script>
-  <script src="map.js?v=0684f39265"></script>
-  <script src="app.js?v=b83eb65043"></script>
-  <script src="explore.js?v=0823b38c06"></script>
+  <script src="map.js?v=c73d692885"></script>
+  <script src="app.js?v=4c99ba341b"></script>
+  <script src="explore.js?v=730d623fa3"></script>
   <script src="layout.js?v=67a655fef9"></script>
   <script src="offline.js?v=df4a4729dc"></script>
 </body>

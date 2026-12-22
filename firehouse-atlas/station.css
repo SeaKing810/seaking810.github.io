@@ -141,3 +141,23 @@
   body.print-place #sidePanel .side-header {border:0;border-bottom:1px solid black}
   body.print-place .atlas-name {color:black}
 }
+
+/* Local names stay off the map labels so company numbers remain legible. */
+.row-nickname, .house-nicknames {
+  color:var(--signal-dark);
+  font:600 1.125rem/1.14 var(--station-type);
+  overflow-wrap:anywhere;
+}
+.row-nickname {font-size:1rem}
+.house-nicknames {margin:5px 0 7px;display:grid;gap:3px}
+.nickname-scope {
+  color:var(--sub);display:inline-block;margin-right:7px;
+  font:700 .78rem/1.2 var(--ui-mono);vertical-align:.08em;
+}
+.compare-house .house-nicknames {font-size:1rem}
+.nickname-sources a {text-underline-offset:2px}
+@media screen and (min-width:801px) {
+  .atlas-sidebar:has(.house-nicknames) {overflow:auto;display:block}
+  .atlas-sidebar:has(.house-nicknames) #sidePanel {height:auto;overflow:visible}
+  .atlas-sidebar:has(.house-nicknames) #sideBody {flex:unset;overflow:visible}
+}

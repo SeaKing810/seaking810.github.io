@@ -21,6 +21,14 @@ Search for **E163** and select **Engine 163 / Ladder 83** at 875 Jewett Avenue. 
 
 The engine had more total runs. The ladder responded to four more all-hands or higher incidents. That distinction is why the atlas lets you change the activity metric. Select **Compare house** at two or three locations to see the companies together.
 
+## Find a house by nickname
+
+Search **Westerleigh Wolfpack** to see Ladder 83’s activity, or **Covering the Corners** for Engine 163 at the same address. Try **Ten House** for a shared name. Open a house to see all its names and expand **Nickname sources** to check the references.
+
+The atlas includes local names for 214 firehouses and the Fire Academy. Company labels distinguish units at shared quarters. Historical and community-reported names carry separate labels where known. Nine marine and command sites have no verified nickname in this edition.
+
+Names come from [NYC Fire Wire](https://nycfirewire.net/firehouse-profile/), the [Fire Bell Club of New York](https://firebellclub.org/nick-names/), company histories and photographs. Nicknames can change over time. Both activity years use the same directory.
+
 ## How it works
 
 - **One pin per location.** The directory links 224 locations to annual records for 466 units. Multiple companies can attend the same incident. Each pin uses the highest matching unit count for the chosen metric, and the detail panel shows the figures for each company.
@@ -39,6 +47,7 @@ The app runs in the browser with HTML, CSS, JavaScript and SVG. The checked-in d
 | [geography.js](geography.js) | Geographic lookups and printable battalion box books |
 | [explore.js](explore.js) | Search, selected places and shareable links |
 | [data.js](data.js) | Firehouses, units, assignment references and annual totals |
+| [nicknames.js](nicknames.js) | Names by location, company attributions, alternate spellings and sources |
 | [sw.js](sw.js) | Offline assets and navigation fallback |
 
 ## Run a local copy

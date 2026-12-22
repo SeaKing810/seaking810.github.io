@@ -132,7 +132,7 @@
       const needle=query.toLowerCase();
       matching.push(...places.filter(p=>geographicMatch(p)&&[p.name,p.address].some(s=>s?.toLowerCase().includes(needle))).slice(0,5));
     }
-    const addressOption=query.length>=3 && !boxes.parseNumber(query) && !/^(?:ladder|engine|squad|rescue|battalion|[elr]|sq)\s*#?\s*\d+$/i.test(query);
+    const addressOption=!app.hasExactNickname() && query.length>=3 && !boxes.parseNumber(query) && !/^(?:ladder|engine|squad|rescue|battalion|[elr]|sq)\s*#?\s*\d+$/i.test(query);
     showHits(matching,addressOption);
   }
   async function lookup() {

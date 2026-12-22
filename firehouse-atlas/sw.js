@@ -1,10 +1,11 @@
-const cacheName = "firehouse-atlas-b6b2c144c9f9f05c";
+const cacheName = "firehouse-atlas-854581448a029a69";
 const bundledAssets = [
   "map.css?v=266ff3814a",
   "app.css?v=5a64f33e4f",
   "atlas.css?v=a902b4a308",
-  "station.css?v=2dcc5b01da",
+  "station.css?v=8d8694ba6d",
   "data.js?v=0ba0269a23",
+  "nicknames.js?v=8a8dd1898d",
   "divisions.js?v=32f0199580",
   "companies.js?v=1e92cd0389",
   "battalions.js?v=8b701aed1d",
@@ -15,9 +16,9 @@ const bundledAssets = [
   "history.js?v=656cdee772",
   "boxes.js?v=95dce53a0e",
   "address.js?v=a108d10eeb",
-  "map.js?v=0684f39265",
-  "app.js?v=b83eb65043",
-  "explore.js?v=0823b38c06",
+  "map.js?v=c73d692885",
+  "app.js?v=4c99ba341b",
+  "explore.js?v=730d623fa3",
   "layout.js?v=67a655fef9",
   "offline.js?v=df4a4729dc",
   "roads.json",

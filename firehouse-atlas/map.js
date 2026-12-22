@@ -405,7 +405,7 @@
         const id=String(h.id),isSelected=id===selected;
         const value=(h.value==null||!Number.isFinite(h.value))?"No published figure":format(h.value)+" "+categories[metricKey(options.metric)];
         const location=this.divisions.has(String(h.division))?" · Division "+h.division:"";
-        const label=h.label+location+" · "+value;
+        const label=h.label+(h.nickname?" · "+h.nickname:"")+location+" · "+value;
         const group=svgElement("g",{class:"fm-house",role:"button",tabindex:(isSelected || (!selectionVisible && i===0))?0:-1,"aria-label":label,"aria-pressed":String(isSelected),"data-id":id},this.markerLayer);
         const hit=svgElement("circle",{class:"fm-hit"},group);
         const type=houseSymbol(h);
