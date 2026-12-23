@@ -140,6 +140,18 @@
       +'<a href="'+safe(photo.href)+'" target="_blank" rel="noopener noreferrer">Source · '+safe(photo.credit)+' ↗</a>';
     if(!dialog.open)dialog.showModal();
   }
+  // Ask Maps for the nearest panorama on demand. Panoramas can change over
+  // time, so use the pin coordinates and leave the initial heading to Maps.
+  function streetViewLink(place) {
+    if(!Number.isFinite(place?.lat)||!Number.isFinite(place?.lon)||
+       Math.abs(place.lat)>90||Math.abs(place.lon)>180)return "";
+    const viewpoint=encodeURIComponent(place.lat+","+place.lon);
+    const url="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+viewpoint;
+    return '<a class="street-view" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'
+      +'<svg class="ui-icon" aria-hidden="true"><use href="#i-panorama"/></svg>'
+      +'Google Street View<span class="sr-only"> near '+safe(place.name)+' (opens Google Maps)</span>'
+      +'<svg class="ui-icon" aria-hidden="true"><use href="#i-external"/></svg></a>';
+  }
   // Only the selected address requests an exterior, never the full directory.
   // Keep the source and license available even if the photo host is offline.
   function housePhoto(h,large=false) {
@@ -164,7 +176,7 @@
     if(!figure)return;
     el("exteriorTitle").textContent=h.name;
     el("exteriorAddress").textContent=h.address+" · "+h.borough;
-    el("exteriorBody").innerHTML=figure;
+    el("exteriorBody").innerHTML=figure+streetViewLink(h);
     el("exteriorDialog").showModal();
   }
   function nicknameSources(h) {
@@ -369,6 +381,7 @@
       +'<p class="detail-address">'+safe(h?[h.address,h.borough].filter(Boolean).join(" · "):"Quarters unverified")+'</p>'
       +(h?.area?'<p class="detail-area">'+safe(h.area)+'</p>':"")
       +housePhoto(h)
+      +streetViewLink(h)
       +(h?'<p class="geographic-division">'+safe(divisionLabel(h))+' area</p>':"")
       +(affiliation?'<p class="command-line">Engine/ladder command · '+safe(affiliation)+'</p>':"")
       +(h?'<div class="house-actions"><button type="button" class="compare-pick" data-compare="'+safe(h.id)+'" aria-pressed="'+comparison.has(h.id)+'" '+(!comparison.has(h.id)&&comparison.size>=3?'disabled':'')+'>'+ (comparison.has(h.id)?'Remove from comparison':'+ Compare house')+'</button><a href="https://maps.apple.com/?ll='+h.lat+','+h.lon+'&amp;q='+encodeURIComponent(h.name)+'" target="_blank" rel="noopener">Street map</a></div>':"");
@@ -545,7 +558,7 @@
   el("closeGuide").onclick=()=>el("guide").close();
   el("guide").addEventListener("click",e=>{if(e.target===el("guide"))el("guide").close();});
   window.AtlasApp = {
-    state, draw, selectHouse, backToDirectory, resetFilters, jurisdiction,
+    state, draw, selectHouse, backToDirectory, resetFilters, jurisdiction, streetViewLink,
     hasExactNickname:()=>displayedHouses.some(x=>x.exactName),
     selectPlace(place) {
       forgetSelection();
@@ -560,6 +573,7 @@
     +'<p>These are local traditions. Names can change over time, and some are known only from community accounts. A missing name means there was no reliable match. The directory draws on <a href="https://nycfirewire.net/firehouse-profile/" target="_blank" rel="noopener">NYC Fire Wire</a>, the <a href="https://firebellclub.org/nick-names/" target="_blank" rel="noopener">Fire Bell Club of New York</a> and individual company records.</p>'
     +'<h3>When were the house photos taken?</h3><p>Tap a photo to enlarge it. The year below the photo is the date it was taken, when known. The activity year selector only changes company statistics. Buildings, signs and assignments may have changed since the photo was taken. Seasonal marine locations show the docks or marina.</p>'
     +'<p>Each photo links to its source. Images load from outside sites when you open a location and may be unavailable offline. Photo credits and licenses stay with the image.</p>'
+    +'<h3>How do I explore the block?</h3><p>Choose <b>Google Street View</b> below a house photo or in the enlarged view. Google Maps opens the nearest available panorama. Drag to look around and follow the arrows along the street. Imagery may be older or start on a nearby road, especially at airports and waterfront sites. Street View needs an internet connection.</p>'
     +'<h3>Where do the patches come from?</h3><p>Tap a patch beside a nickname to enlarge it and open the source collection. Some companies share a design. Others have their own. Photos load from external collections when you open a house and require a connection. Designs can change, and some images show older patches.</p>'
     +'<h3>What does a pin mean?</h3><p>One pin marks one listed facility. Color shows the highest count among the units matching your filters there. The small unit label in each directory row tells you whose count it is. Open the house to compare everyone quartered there.</p>'
     +'<h3>Do the outlines show first-due areas?</h3><p>No. Select a pin or a house to see <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions" target="_blank" rel="noopener">NYC’s administrative fire company districts</a> (26D, November 2026). At shared quarters, select a company to isolate its outline or choose All. A company can be quartered outside its district.</p>'

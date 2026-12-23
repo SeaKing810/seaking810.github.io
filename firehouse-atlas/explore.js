@@ -80,7 +80,9 @@
     return '<button class="back-button" data-back type="button">‹ Back to directory</button><div class="place-kind">'+esc(kind)+'</div><h2 class="panel-title" id="panelTitle" tabindex="-1">'+esc(item.name||item.label)+'</h2><p class="detail-address">'+esc([item.address,item.borough].filter(Boolean).join(" · "))+'</p>';
   }
   function renderPlace(item) {
-    el("sideHeader").innerHTML=placeHeading(item)+detailActions(item.kind==="box"||placesById.has(item.id));
+    const listed=placesById.has(item.id);
+    el("sideHeader").innerHTML=placeHeading(item)+(listed?app.streetViewLink(item):"")
+      +detailActions(item.kind==="box"||listed);
     const district=geo.at(item.lon,item.lat);
     const areas=[district.division&&"Division "+district.division,district.battalion&&"Battalion "+district.battalion,district.company].filter(Boolean);
     const nearby=item.kind==="box"?[]:nearest(allBoxes,item,1);

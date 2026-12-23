@@ -43,12 +43,18 @@ All 224 directory locations have a linked view. The three seasonal marine locati
 
 Photo sources include [jag9889 on Flickr](https://www.flickr.com/photos/jag9889/), Wikimedia Commons contributors and local collections. The repository contains credits and URLs. Each photographer retains the rights to their work under the terms listed at the source.
 
+## Explore the neighborhood
+
+Tap **Google Street View** below the house photo or in the enlarged viewer to explore the block. On a phone, the thumbnail beside the district controls opens the viewer. The same link appears on volunteer, airport and historic firehouse records.
+
+The atlas uses [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) with the selected pin’s latitude and longitude. Street View opens in Google Maps when you tap the link. The nearest available panorama may be on a neighboring street, especially at waterfront or restricted sites. Coverage and imagery dates vary.
+
 ## How it works
 
 - **One pin per location.** The directory links 224 locations to annual records for 466 units. Multiple companies can attend the same incident. Each pin uses the highest matching unit count for the chosen metric, and the detail panel shows the figures for each company.
 - **Geography and assignments.** The map draws administrative company, battalion and division boundaries. A house's geographic area and a unit's command assignment are stored separately because a company can be quartered outside its district. First-due assignments depend on the incident location and dispatch information.
 - **Sharing and mobile use.** A link can reopen a specific house, company or alarm box. When a three-house comparison crowded the phone screen, I changed the selection panel to grow with the list and made the results scroll beneath a fixed header.
-- **Offline access.** After a complete visit on a supported browser, the service worker caches the directory, street map, district layers and local records. Address lookup, aerial imagery and external run cards require a connection.
+- **Offline access.** After a complete visit on a supported browser, the service worker caches the directory, street map, district layers and local records. Street View, address lookup, photos, aerial imagery and external run cards require a connection.
 
 ## Code and data
 

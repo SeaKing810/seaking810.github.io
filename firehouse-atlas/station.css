@@ -256,3 +256,17 @@
   .photo-frame img {height:150px}
   .photo-frame {background:white}
 }
+
+/* Keep the panorama link available when a photo host is offline. */
+.street-view {
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;
+  margin:10px 0 12px;padding:8px 12px;border:1px solid var(--signal-dark);border-radius:2px;
+  background:var(--signal);color:#fff;text-decoration:none;text-align:center;
+  font:600 1.125rem/1.15 var(--station-type);letter-spacing:.015em;touch-action:manipulation;
+}
+.street-view .ui-icon:first-child {width:22px;height:22px}
+.street-view:hover,.street-view:focus-visible {background:var(--signal-dark);color:white}
+#exteriorBody .street-view {margin:0 16px 16px}
+@media print {
+  .street-view {display:none}
+}
