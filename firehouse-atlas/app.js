@@ -94,9 +94,9 @@
     const text=nicknameText(h,unit);
     return text?'<span class="row-nickname">'+safe(text)+'</span>':"";
   }
-  function nicknameBlock(h) {
+  function nicknameBlock(h,list=nicknames(h)) {
     const groups=new Map();
-    for(const n of nicknames(h)) {
+    for(const n of list) {
       const key=shortScope(n);
       if(!groups.has(key))groups.set(key,[]);
       groups.get(key).push(n.name);
@@ -105,6 +105,40 @@
     return '<div class="house-nicknames" role="group" aria-label="Nicknames">'+[...groups].map(([label,names])=>
       '<div>'+(label?'<span class="nickname-scope">'+safe(label)+'</span> ':"")+safe(names.join(" · "))+'</div>'
     ).join("")+'</div>';
+  }
+  // Keep the directory and comparisons text-only. A detail view requests just
+  // the selected house's artwork, with no map URL or search terms in the referrer.
+  function patchIdentity(h) {
+    const photos=window.ATLAS_PATCHES?.[h?.id];
+    if(!photos?.length)return nicknameBlock(h);
+    const names=nicknames(h);
+    const tile=(photo,i,caption=false)=>{
+      const label=safe(photo.units.join(" / "));
+      return '<button type="button" class="patch-tile" aria-label="View patch for '+label+'" aria-haspopup="dialog" data-patch-house="'+safe(h.id)+'" data-patch-index="'+i+'">'
+        +'<span class="patch-frame"><img alt="" referrerpolicy="no-referrer" decoding="async" src="'+safe(photo.src)+'">'
+        +'<span class="patch-missing">View source</span><svg class="ui-icon" aria-hidden="true"><use href="#i-zoom"/></svg></span>'
+        +(caption?'<span class="patch-unit">'+label+'</span>':'')+'</button>';
+    };
+    const paired=photos.length>1;
+    if(paired && names.every(n=>n.unit && photos.some(p=>p.units.includes(shortScope({unit:n.unit}))))) {
+      const groups=photos.map(p=>names.filter(n=>p.units.includes(shortScope({unit:n.unit}))));
+      if(groups.every(list=>list.length))return '<div class="patch-identity paired">'+photos.map((p,i)=>
+        '<div class="patch-row">'+tile(p,i)+nicknameBlock(h,groups[i])+'</div>').join("")+'</div>';
+    }
+    const strip=photos.map((p,i)=>tile(p,i,paired || (h.name.includes(" / ") && p.units.length===1))).join("");
+    return '<div class="patch-identity'+(paired?' paired':'')+'"><div class="patch-row"><div class="patch-strip">'+strip+'</div>'
+      +(nicknameBlock(h)||'<span class="patch-hint">View patch</span>')+'</div></div>';
+  }
+  function showPatch(id,index) {
+    const photos=window.ATLAS_PATCHES?.[id], photo=photos?.[index], h=byId.get(id);
+    if(!photo || !h)return;
+    const dialog=el("patchDialog"), label=photo.units.join(" / ");
+    el("patchTitle").textContent=h.name;
+    el("patchBody").innerHTML='<div class="patch-art"><img alt="'+safe(label)+' patch or logo" referrerpolicy="no-referrer" src="'+safe(photo.src)+'">'
+      +'<p class="patch-missing">Image unavailable. Try the collection link below when you’re online.</p></div>'
+      +'<p class="patch-caption">'+safe(label)+(label==="L116"?' · Historical design with former Engine 261':'')+'</p>'
+      +'<a href="'+safe(photo.href)+'" target="_blank" rel="noopener noreferrer">Source · '+safe(photo.credit)+' ↗</a>';
+    if(!dialog.open)dialog.showModal();
   }
   function nicknameSources(h) {
     const names=nicknames(h);
@@ -295,7 +329,7 @@
     };
     el("sideHeader").innerHTML='<button type="button" class="back-button" data-back>‹ Back to directory</button>'
       +'<div class="detail-head"><h2 class="panel-title" id="panelTitle" tabindex="-1">'+safe(head)+'</h2></div>'
-      +nicknameBlock(h)
+      +patchIdentity(h)
       +'<p class="detail-address">'+safe(h?[h.address,h.borough].filter(Boolean).join(" · "):"Quarters unverified")+'</p>'
       +(h?.area?'<p class="detail-area">'+safe(h.area)+'</p>':"")
       +(h?'<p class="geographic-division">'+safe(divisionLabel(h))+' area</p>':"")
@@ -400,7 +434,8 @@
   }
   el("sidePanel").addEventListener("click",event=>{
     const b=event.target.closest("button");if(!b)return;
-    if(b.dataset.printBn) window.AtlasGeography.boxBook(Number(b.dataset.printBn));
+    if(b.dataset.patchHouse) showPatch(b.dataset.patchHouse,Number(b.dataset.patchIndex));
+    else if(b.dataset.printBn) window.AtlasGeography.boxBook(Number(b.dataset.printBn));
     else if(b.dataset.compare) {toggleComparison(b.dataset.compare);el("sidePanel").querySelector("[data-compare]")?.focus({preventScroll:true});}
     else if(b.hasAttribute("data-back")) backToDirectory();
     else if(b.hasAttribute("data-district"))selectDistrict(b.dataset.district);
@@ -454,6 +489,13 @@
   });
   el("closeComparison").onclick=()=>el("comparison").close();
   el("comparison").addEventListener("click",e=>{if(e.target===el("comparison"))el("comparison").close();});
+  document.addEventListener("error",event=>{
+    const img=event.target;
+    if(img.matches?.(".patch-frame img, .patch-art img"))img.parentElement.classList.add("no-image");
+  },true);
+  el("closePatch").onclick=()=>el("patchDialog").close();
+  el("patchDialog").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
+  el("patchDialog").addEventListener("close",()=>el("patchBody").replaceChildren());
   function showGuide() { const dialog=el("guide"); if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
   el("openGuide").onclick=showGuide; el("footerGuide").onclick=showGuide;
   el("closeGuide").onclick=()=>el("guide").close();
@@ -472,6 +514,7 @@
   el("guideBody").innerHTML='<h3>Which year am I looking at?</h3><p>2025 is the newest complete calendar year of company figures verified as of December 7, 2026. Use the year selector for the same measures in 2024. The location directory applies to both years.</p>'
     +'<h3>How do I find a nickname?</h3><p>Try <b>Ten House</b>, <b>Westerleigh Wolfpack</b> or <b>Blue Thunder</b>. A house can have several names. Open it for the full list and expand <b>Nickname sources</b> for references. A label such as L83 ties a name to one company. Searching that name shows its activity on the pin.</p>'
     +'<p>These are local traditions. Names can change over time, and some are known only from community accounts. A missing name means there was no reliable match. The directory draws on <a href="https://nycfirewire.net/firehouse-profile/" target="_blank" rel="noopener">NYC Fire Wire</a>, the <a href="https://firebellclub.org/nick-names/" target="_blank" rel="noopener">Fire Bell Club of New York</a> and individual company records.</p>'
+    +'<h3>Where do the patches come from?</h3><p>Tap a patch beside a nickname to enlarge it and open the source collection. Some companies share a design. Others have their own. Photos load from external collections when you open a house and require a connection. Designs can change, and some images show older patches.</p>'
     +'<h3>What does a pin mean?</h3><p>One pin marks one listed facility. Color shows the highest count among the units matching your filters there. The small unit label in each directory row tells you whose count it is. Open the house to compare everyone quartered there.</p>'
     +'<h3>Do the outlines show first-due areas?</h3><p>No. Select a pin or a house to see <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions" target="_blank" rel="noopener">NYC’s administrative fire company districts</a> (26D, November 2026). At shared quarters, select a company to isolate its outline or choose All. A company can be quartered outside its district.</p>'
     +'<p>FDNY uses <a href="https://www.nyc.gov/assets/fdny/downloads/pdf/about/admin-award-2013.pdf#page=14" target="_blank" rel="noopener">assignments by alarm box or street address</a>. You cannot determine who responds first from these outlines. Use the atlas for general orientation only.</p>'

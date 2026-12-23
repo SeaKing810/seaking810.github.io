@@ -29,6 +29,12 @@ The atlas includes local names for 214 firehouses and the Fire Academy. Company 
 
 Names come from [NYC Fire Wire](https://nycfirewire.net/firehouse-profile/), the [Fire Bell Club of New York](https://firebellclub.org/nick-names/), company histories and photographs. Nicknames can change over time. Both activity years use the same directory.
 
+## View the patches
+
+Open **Engine 163 / Ladder 83** for a shared patch, or search **Blue Thunder** to see separate designs for Engine 160 and Rescue 5. Tap a thumbnail to enlarge it and follow its source link.
+
+The atlas links 236 images across 219 locations, including every location with a nickname. These are examples from public collections. Some designs are historical. The repository stores image links and credits. Photos load from their hosts when you open a house and may be unavailable offline. The directory and nicknames work independently of those hosts.
+
 ## How it works
 
 - **One pin per location.** The directory links 224 locations to annual records for 466 units. Multiple companies can attend the same incident. Each pin uses the highest matching unit count for the chosen metric, and the detail panel shows the figures for each company.
@@ -48,6 +54,7 @@ The app runs in the browser with HTML, CSS, JavaScript and SVG. The checked-in d
 | [explore.js](explore.js) | Search, selected places and shareable links |
 | [data.js](data.js) | Firehouses, units, assignment references and annual totals |
 | [nicknames.js](nicknames.js) | Names by location, company attributions, alternate spellings and sources |
+| [patches.js](patches.js) | House IDs, company labels, thumbnail URLs and source credits |
 | [sw.js](sw.js) | Offline assets and navigation fallback |
 
 ## Run a local copy

@@ -157,7 +157,45 @@
 .compare-house .house-nicknames {font-size:1rem}
 .nickname-sources a {text-underline-offset:2px}
 @media screen and (min-width:801px) {
-  .atlas-sidebar:has(.house-nicknames) {overflow:auto;display:block}
-  .atlas-sidebar:has(.house-nicknames) #sidePanel {height:auto;overflow:visible}
-  .atlas-sidebar:has(.house-nicknames) #sideBody {flex:unset;overflow:visible}
+  .atlas-sidebar:has(.house-nicknames, .patch-identity) {overflow:auto;display:block}
+  .atlas-sidebar:has(.house-nicknames, .patch-identity) #sidePanel {height:auto;overflow:visible}
+  .atlas-sidebar:has(.house-nicknames, .patch-identity) #sideBody {flex:unset;overflow:visible}
 }
+
+/* House artwork stays in the selected record and keeps its original aspect ratio. */
+.patch-identity {display:grid;gap:6px;margin:9px 0 11px;--patch-size:78px}
+.patch-identity.paired {--patch-size:56px}
+.patch-row,.patch-strip {display:flex;align-items:center;gap:12px}
+.patch-strip {gap:6px}
+.patch-row .house-nicknames {min-width:0;margin:0;gap:5px}
+.patch-tile {display:grid;justify-items:center;gap:3px;padding:0;cursor:zoom-in}
+.patch-frame {
+  display:grid;place-items:center;position:relative;background:white;
+  width:var(--patch-size);height:var(--patch-size);padding:3px;
+  border:1px solid var(--line);border-radius:4px;overflow:hidden;
+}
+.patch-frame img {width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.patch-frame .ui-icon {
+  position:absolute;right:0;bottom:0;background:var(--surface);border-radius:3px 0 0;
+  padding:2px;width:17px;height:17px;color:var(--signal-dark);pointer-events:none;
+}
+.patch-tile:hover .patch-frame,.patch-tile:focus-visible .patch-frame {border-color:var(--signal)}
+.patch-unit,.patch-caption {font:700 .8rem/1.25 var(--ui-mono);color:var(--sub)}
+.patch-missing,.no-image img,.no-image .ui-icon {display:none}
+.no-image .patch-missing {display:block;color:var(--sub)}
+.patch-frame .patch-missing {font:600 .9rem/1.1 var(--station-type)}
+.patch-hint {font:600 1.1rem/1.15 var(--station-type);color:var(--signal-dark)}
+#patchDialog {
+  margin:auto;padding:0;width:min(394px,calc(100% - 28px));max-height:90vh;max-height:90dvh;
+  overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:4px;box-shadow:0 15px 60px #15150f55;
+}
+#patchDialog::backdrop {background:#191915ad}
+#patchDialog .guide-head {padding:10px 14px 10px 18px}
+#patchDialog .dialog-close {flex:none;width:42px;height:42px}
+#patchBody {text-align:center;padding:0 0 12px}
+.patch-art {display:grid;place-items:center;background:white;padding:14px;border-bottom:1px solid var(--line)}
+.patch-art img {width:100%;height:min(310px,48vh);height:min(310px,48dvh);object-fit:contain}
+.patch-art .patch-missing {margin:24px 6px;line-height:1.45}
+.patch-caption {margin:13px 16px 0}
+#patchBody a {display:inline-block;padding:12px 14px;color:var(--signal-dark);font-size:.9rem;text-underline-offset:3px}

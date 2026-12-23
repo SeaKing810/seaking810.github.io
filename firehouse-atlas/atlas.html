@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="map.css?v=266ff3814a">
   <link rel="stylesheet" href="app.css?v=5a64f33e4f">
   <link rel="stylesheet" href="atlas.css?v=a902b4a308">
-  <link rel="stylesheet" href="station.css?v=8d8694ba6d">
+  <link rel="stylesheet" href="station.css?v=a4f1bf24de">
 </head>
 <body>
   <a href="#search" class="skip-link">Skip to atlas search</a>
@@ -148,6 +148,10 @@
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="status"></div>
   </main>
   <footer class="atlas-footer"><span>Independent atlas <i>·</i> New York City</span><button type="button" id="footerGuide">Sources &amp; data notes</button></footer>
+  <dialog id="patchDialog" aria-labelledby="patchTitle">
+    <header class="guide-head"><h2 id="patchTitle"></h2><button type="button" id="closePatch" class="dialog-close" aria-label="Close patch viewer"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div id="patchBody"></div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <header class="guide-head"><h2 id="guideTitle">Data guide</h2><button type="button" id="closeGuide" class="dialog-close" aria-label="Close data guide"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <div id="guideBody" class="guide-body"></div>
@@ -155,6 +159,7 @@
   <dialog id="comparison" aria-labelledby="compareTitle"><header class="guide-head"><h2 id="compareTitle">House comparison</h2><button id="closeComparison" class="dialog-close" aria-label="Close comparison">×</button></header><div id="compareBody"></div></dialog>
   <script src="data.js?v=0ba0269a23"></script>
   <script src="nicknames.js?v=8a8dd1898d"></script>
+  <script src="patches.js?v=3d29ef6ee4"></script>
   <script src="divisions.js?v=32f0199580"></script>
   <script src="companies.js?v=1e92cd0389"></script>
   <script src="battalions.js?v=8b701aed1d"></script>
@@ -166,7 +171,7 @@
   <script src="boxes.js?v=95dce53a0e"></script>
   <script src="address.js?v=a108d10eeb"></script>
   <script src="map.js?v=c73d692885"></script>
-  <script src="app.js?v=4c99ba341b"></script>
+  <script src="app.js?v=e048f64f2a"></script>
   <script src="explore.js?v=730d623fa3"></script>
   <script src="layout.js?v=67a655fef9"></script>
   <script src="offline.js?v=df4a4729dc"></script>
