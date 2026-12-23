@@ -140,6 +140,33 @@
       +'<a href="'+safe(photo.href)+'" target="_blank" rel="noopener noreferrer">Source · '+safe(photo.credit)+' ↗</a>';
     if(!dialog.open)dialog.showModal();
   }
+  // Only the selected address requests an exterior, never the full directory.
+  // Keep the source and license available even if the photo host is offline.
+  function housePhoto(h,large=false) {
+    const photo=window.ATLAS_HOUSE_PHOTOS?.[h?.id];
+    if(!photo)return "";
+    const source=safe(photo.href), external=' target="_blank" rel="noopener noreferrer"';
+    const label=safe(h.name), alt=safe(photo.note||("Exterior of "+h.name+" at "+h.address));
+    const image='<img alt="'+alt+'" decoding="async" referrerpolicy="no-referrer" src="'+safe(photo.src)+'">';
+    const license=photo.licenseURL && photo.licenseURL!==photo.href
+      ?'<a href="'+safe(photo.licenseURL)+'"'+external+'>'+safe(photo.license)+'</a>':safe(photo.license);
+    return '<figure class="house-photo"><div class="photo-frame">'
+      +(large?'<a href="'+source+'"'+external+' aria-label="Open original photo of '+label+'">'+image+'</a>'
+        :'<button type="button" aria-label="Enlarge photo of '+label+'" aria-haspopup="dialog" data-exterior="'+safe(h.id)+'">'
+          +image+'<span class="photo-zoom"><svg class="ui-icon" aria-hidden="true"><use href="#i-zoom"/></svg></span></button>')
+      +'<span class="photo-missing">Photo unavailable · <a href="'+source+'"'+external+'>Open original ↗</a></span></div>'
+      +'<figcaption>'+(photo.note?'<span class="photo-note">'+safe(photo.note)+'</span>':'')
+      +(photo.year?'<time datetime="'+safe(photo.year)+'">'+safe(photo.year)+'</time> · ':'')
+      +'<a href="'+source+'"'+external+'>'+safe(photo.credit)+' ↗</a>'+(license?' · '+license:'')+'</figcaption></figure>';
+  }
+  function showExterior(id) {
+    const h=byId.get(id),figure=housePhoto(h,true);
+    if(!figure)return;
+    el("exteriorTitle").textContent=h.name;
+    el("exteriorAddress").textContent=h.address+" · "+h.borough;
+    el("exteriorBody").innerHTML=figure;
+    el("exteriorDialog").showModal();
+  }
   function nicknameSources(h) {
     const names=nicknames(h);
     if(!names.length)return "";
@@ -230,6 +257,15 @@
   function districtControls(h) {
     el("districtStrip").hidden=!h;
     if(!h)return [];
+    // On small screens the details are below the map. Keep the same photo
+    // accessible beside the district controls without scrolling the map away.
+    const thumbnail=el("mapPhoto"), photo=window.ATLAS_HOUSE_PHOTOS?.[h.id];
+    if(thumbnail.dataset.exterior!==h.id){
+      thumbnail.hidden=!photo;
+      thumbnail.dataset.exterior=h.id;
+      thumbnail.setAttribute("aria-label","View house photo of "+h.name);
+      thumbnail.innerHTML=photo?'<img alt="" referrerpolicy="no-referrer" src="'+safe(photo.src)+'"><svg class="ui-icon" aria-hidden="true"><use href="#i-zoom"/></svg>':"";
+    }
     const choices=districtsAt(h);
     const active=state.district;
     const visible=choices.filter(d=>!active||d.unit===active);
@@ -332,6 +368,7 @@
       +patchIdentity(h)
       +'<p class="detail-address">'+safe(h?[h.address,h.borough].filter(Boolean).join(" · "):"Quarters unverified")+'</p>'
       +(h?.area?'<p class="detail-area">'+safe(h.area)+'</p>':"")
+      +housePhoto(h)
       +(h?'<p class="geographic-division">'+safe(divisionLabel(h))+' area</p>':"")
       +(affiliation?'<p class="command-line">Engine/ladder command · '+safe(affiliation)+'</p>':"")
       +(h?'<div class="house-actions"><button type="button" class="compare-pick" data-compare="'+safe(h.id)+'" aria-pressed="'+comparison.has(h.id)+'" '+(!comparison.has(h.id)&&comparison.size>=3?'disabled':'')+'>'+ (comparison.has(h.id)?'Remove from comparison':'+ Compare house')+'</button><a href="https://maps.apple.com/?ll='+h.lat+','+h.lon+'&amp;q='+encodeURIComponent(h.name)+'" target="_blank" rel="noopener">Street map</a></div>':"");
@@ -397,7 +434,8 @@
   }
   el("districtStrip").addEventListener("click",e=>{
     const b=e.target.closest("button");
-    if(b?.hasAttribute("data-back"))backToDirectory();
+    if(b?.dataset.exterior)showExterior(b.dataset.exterior);
+    else if(b?.hasAttribute("data-back"))backToDirectory();
     else if(b?.hasAttribute("data-district"))selectDistrict(b.dataset.district);
   });
   function selectHouse(id, unit) {
@@ -435,6 +473,7 @@
   el("sidePanel").addEventListener("click",event=>{
     const b=event.target.closest("button");if(!b)return;
     if(b.dataset.patchHouse) showPatch(b.dataset.patchHouse,Number(b.dataset.patchIndex));
+    else if(b.dataset.exterior) showExterior(b.dataset.exterior);
     else if(b.dataset.printBn) window.AtlasGeography.boxBook(Number(b.dataset.printBn));
     else if(b.dataset.compare) {toggleComparison(b.dataset.compare);el("sidePanel").querySelector("[data-compare]")?.focus({preventScroll:true});}
     else if(b.hasAttribute("data-back")) backToDirectory();
@@ -491,8 +530,13 @@
   el("comparison").addEventListener("click",e=>{if(e.target===el("comparison"))el("comparison").close();});
   document.addEventListener("error",event=>{
     const img=event.target;
+    if(img.matches?.("#mapPhoto img"))img.parentElement.hidden=true;
+    if(img.matches?.(".photo-frame img"))img.closest(".photo-frame").classList.add("no-photo");
     if(img.matches?.(".patch-frame img, .patch-art img"))img.parentElement.classList.add("no-image");
   },true);
+  el("closeExterior").onclick=()=>el("exteriorDialog").close();
+  el("exteriorDialog").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
+  el("exteriorDialog").addEventListener("close",()=>el("exteriorBody").replaceChildren());
   el("closePatch").onclick=()=>el("patchDialog").close();
   el("patchDialog").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
   el("patchDialog").addEventListener("close",()=>el("patchBody").replaceChildren());
@@ -514,6 +558,8 @@
   el("guideBody").innerHTML='<h3>Which year am I looking at?</h3><p>2025 is the newest complete calendar year of company figures verified as of December 7, 2026. Use the year selector for the same measures in 2024. The location directory applies to both years.</p>'
     +'<h3>How do I find a nickname?</h3><p>Try <b>Ten House</b>, <b>Westerleigh Wolfpack</b> or <b>Blue Thunder</b>. A house can have several names. Open it for the full list and expand <b>Nickname sources</b> for references. A label such as L83 ties a name to one company. Searching that name shows its activity on the pin.</p>'
     +'<p>These are local traditions. Names can change over time, and some are known only from community accounts. A missing name means there was no reliable match. The directory draws on <a href="https://nycfirewire.net/firehouse-profile/" target="_blank" rel="noopener">NYC Fire Wire</a>, the <a href="https://firebellclub.org/nick-names/" target="_blank" rel="noopener">Fire Bell Club of New York</a> and individual company records.</p>'
+    +'<h3>When were the house photos taken?</h3><p>Tap a photo to enlarge it. The year below the photo is the date it was taken, when known. The activity year selector only changes company statistics. Buildings, signs and assignments may have changed since the photo was taken. Seasonal marine locations show the docks or marina.</p>'
+    +'<p>Each photo links to its source. Images load from outside sites when you open a location and may be unavailable offline. Photo credits and licenses stay with the image.</p>'
     +'<h3>Where do the patches come from?</h3><p>Tap a patch beside a nickname to enlarge it and open the source collection. Some companies share a design. Others have their own. Photos load from external collections when you open a house and require a connection. Designs can change, and some images show older patches.</p>'
     +'<h3>What does a pin mean?</h3><p>One pin marks one listed facility. Color shows the highest count among the units matching your filters there. The small unit label in each directory row tells you whose count it is. Open the house to compare everyone quartered there.</p>'
     +'<h3>Do the outlines show first-due areas?</h3><p>No. Select a pin or a house to see <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions" target="_blank" rel="noopener">NYC’s administrative fire company districts</a> (26D, November 2026). At shared quarters, select a company to isolate its outline or choose All. A company can be quartered outside its district.</p>'

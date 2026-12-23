@@ -157,9 +157,9 @@
 .compare-house .house-nicknames {font-size:1rem}
 .nickname-sources a {text-underline-offset:2px}
 @media screen and (min-width:801px) {
-  .atlas-sidebar:has(.house-nicknames, .patch-identity) {overflow:auto;display:block}
-  .atlas-sidebar:has(.house-nicknames, .patch-identity) #sidePanel {height:auto;overflow:visible}
-  .atlas-sidebar:has(.house-nicknames, .patch-identity) #sideBody {flex:unset;overflow:visible}
+  .atlas-sidebar:has(.house-nicknames, .patch-identity, .house-photo) {overflow:auto;display:block}
+  .atlas-sidebar:has(.house-nicknames, .patch-identity, .house-photo) #sidePanel {height:auto;overflow:visible}
+  .atlas-sidebar:has(.house-nicknames, .patch-identity, .house-photo) #sideBody {flex:unset;overflow:visible}
 }
 
 /* House artwork stays in the selected record and keeps its original aspect ratio. */
@@ -199,3 +199,60 @@
 .patch-art .patch-missing {margin:24px 6px;line-height:1.45}
 .patch-caption {margin:13px 16px 0}
 #patchBody a {display:inline-block;padding:12px 14px;color:var(--signal-dark);font-size:.9rem;text-underline-offset:3px}
+
+/* Preserve the whole facade, including the doors in tall portrait photographs. */
+.house-photo {margin:12px 0 8px;min-width:0;break-inside:avoid}
+.photo-frame {position:relative;background:#22231f;border-radius:3px}
+.photo-frame button,.photo-frame>a {display:block;width:100%;padding:0;border-radius:inherit}
+.photo-frame button {cursor:zoom-in}
+.photo-frame img {width:100%;height:clamp(170px,23vh,228px);object-fit:contain;display:block;border-radius:inherit}
+.photo-zoom {
+  position:absolute;bottom:8px;right:8px;display:grid;place-items:center;
+  width:32px;height:32px;background:#171814d9;color:#fff;
+  border:1px solid #ffffff99;border-radius:3px;pointer-events:none;
+}
+.photo-zoom .ui-icon {width:19px;height:19px}
+.photo-frame button:is(:hover,:focus-visible) .photo-zoom {background:var(--signal-dark)}
+.house-photo figcaption {margin-top:6px;color:var(--sub);font-size:.76rem;line-height:1.45;overflow-wrap:anywhere}
+.house-photo time {font:700 .76rem/1 var(--ui-mono);color:var(--ink)}
+.house-photo a {color:inherit;text-underline-offset:2px}
+.house-photo a:hover {color:var(--signal-dark)}
+.photo-note {display:block;margin:0 0 3px;font-size:.82rem;color:var(--ink)}
+.photo-missing,.photo-frame.no-photo>button,.photo-frame.no-photo>a {display:none}
+.photo-frame.no-photo {background:var(--paper);border:1px solid var(--line)}
+.no-photo .photo-missing {display:block;text-align:center;padding:14px 8px;font-size:.86rem}
+#exteriorDialog {
+  width:min(760px,calc(100% - 24px));max-width:none;margin:auto;padding:0;
+  max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  border-radius:4px;box-shadow:0 18px 60px #15150f66;
+}
+#exteriorDialog::backdrop {background:#121310c9}
+#exteriorDialog .guide-head {padding:12px 16px}
+#exteriorDialog .dialog-close {flex:none;width:44px;height:44px}
+#exteriorAddress {margin-top:3px;font-size:.86rem;color:var(--sub)}
+#exteriorBody .house-photo {margin:0}
+#exteriorBody .photo-frame {border-radius:0}
+#exteriorBody img {height:auto;max-height:65vh;max-height:65dvh}
+#exteriorBody figcaption {margin:0;padding:12px 16px;font-size:.875rem}
+#exteriorBody .photo-note {font-size:.925rem}
+#mapPhoto {display:none}
+@media(max-width:800px) {
+  .district-strip:not([hidden]):has(#mapPhoto:not([hidden])) {
+    display:grid;grid-template-columns:68px minmax(0,1fr);column-gap:10px;align-items:center;
+  }
+  #mapPhoto:not([hidden]) {
+    grid-row:1/3;display:block;position:relative;padding:0;border:1px solid #bdb8a9;
+    height:58px;width:68px;background:#171814;border-radius:2px;cursor:zoom-in;
+  }
+  #mapPhoto img {width:100%;height:100%;object-fit:contain;display:block}
+  #mapPhoto .ui-icon {position:absolute;right:0;bottom:0;background:#171814dd;color:white;width:18px;height:18px;padding:2px}
+  .district-strip:has(#mapPhoto:not([hidden])) .district-row {gap:4px 8px}
+  .photo-frame img {height:clamp(190px,56vw,280px)}
+  #exteriorDialog .guide-head h2 {font-size:1.35rem}
+}
+@media print {
+  .photo-zoom {display:none}
+  .photo-frame img {height:150px}
+  .photo-frame {background:white}
+}

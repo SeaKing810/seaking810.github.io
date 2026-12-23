@@ -35,6 +35,14 @@ Open **Engine 163 / Ladder 83** for a shared patch, or search **Blue Thunder** t
 
 The atlas links 236 images across 219 locations, including every location with a nickname. These are examples from public collections. Some designs are historical. The repository stores image links and credits. Photos load from their hosts when you open a house and may be unavailable offline. The directory and nicknames work independently of those hosts.
 
+## See the building
+
+Select a house on the map or in the directory. Tap its photo to enlarge it, then use the credit link to open the photographer’s page. Try [Engine 163 and Ladder 83](https://seaking810.github.io/firehouse-atlas/atlas.html#house/bin-5010816) or [Rescue 2](https://seaking810.github.io/firehouse-atlas/atlas.html#house/bin-3421359).
+
+All 224 directory locations have a linked view. The three seasonal marine locations show their docks or marina. Photo dates are separate from the activity year. Earlier views can show different signs, equipment or company assignments. The atlas requests the selected location’s photo from its source. The map and directory still work if the photo host goes offline.
+
+Photo sources include [jag9889 on Flickr](https://www.flickr.com/photos/jag9889/), Wikimedia Commons contributors and local collections. The repository contains credits and URLs. Each photographer retains the rights to their work under the terms listed at the source.
+
 ## How it works
 
 - **One pin per location.** The directory links 224 locations to annual records for 466 units. Multiple companies can attend the same incident. Each pin uses the highest matching unit count for the chosen metric, and the detail panel shows the figures for each company.
@@ -55,6 +63,7 @@ The app runs in the browser with HTML, CSS, JavaScript and SVG. The checked-in d
 | [data.js](data.js) | Firehouses, units, assignment references and annual totals |
 | [nicknames.js](nicknames.js) | Names by location, company attributions, alternate spellings and sources |
 | [patches.js](patches.js) | House IDs, company labels, thumbnail URLs and source credits |
+| [house-photos.js](house-photos.js) | Exterior photos by location, dates, credits, sources and license links |
 | [sw.js](sw.js) | Offline assets and navigation fallback |
 
 ## Run a local copy
