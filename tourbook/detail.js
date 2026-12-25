@@ -21,7 +21,10 @@
   const link = (uri, label, focus) => '<a class="' + (focus ? 'primary' : 'secondary') + '" href="' + esc(uri) + '" target="_blank" rel="noreferrer noopener">' + esc(label) + '</a>';
   const localTime = (date, opts) => date.toLocaleString('en-US', {timeZone: 'America/New_York', ...opts});
   const displayDate = t => localTime(new Date(t), {month:'short', day:'numeric', year:'numeric'});
+  const demoNotes=new Map();
+  const sample=()=>window.TBDetail.owner==='sample';
   const readNote = key => {
+    if(sample())return demoNotes.get(key)||{note:'',at:0,flag:false};
     try {
       const n = JSON.parse(localStorage.getItem(key) || '{}');
       return {note: String(n.note || '').slice(0, 800), at: Number.isFinite(n.at) && n.at > 0 && n.at <= Date.now() ? n.at : 0, flag: n.flag === true};
@@ -172,7 +175,8 @@
         flag:action==='check'?false:action==='flag'?!saved.flag:saved.flag};
       if(!note && action==='save') {record.at=0;record.flag=false;}
       try {
-        if(!record.note && !record.flag) localStorage.removeItem(key);
+        if(sample()) demoNotes.set(key,record);
+        else if(!record.note && !record.flag) localStorage.removeItem(key);
         else localStorage.setItem(key, JSON.stringify(record));
         saved=record;
         text.value=note;
@@ -184,5 +188,5 @@
     root.addEventListener('click',handle);
     release=()=>{alive=false;clearTimeout(timeout);if(abort)abort.abort();text.removeEventListener('input',dirty);root.removeEventListener('click',handle);};
   }
-  window.TBDetail={html,mount,stop};
+  window.TBDetail={html,mount,stop,resetSample:()=>demoNotes.clear()};
 })();

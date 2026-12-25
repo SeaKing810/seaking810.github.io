@@ -51,8 +51,8 @@ function save(){
  catch(e){throw Error(e.message||'Storage unavailable. Export a backup.')}
 }
 function change(fn,msg='Saved'){
- const prev=JSON.stringify(s);try{fn();save()}catch(e){s=JSON.parse(prev);throw e}
- close();render();if(msg)toast(playing?'Sample · '+msg:msg);
+ const setupDone=!!s.me.history.length,prev=JSON.stringify(s);try{fn();save()}catch(e){s=JSON.parse(prev);throw e}
+ close();render();if(!setupDone)window.scrollTo(0,0);if(msg)toast(playing?'Sample · '+msg:msg);
 }
 function open(title,body){
  TBDetail.stop();sheet.innerHTML=`<div class="sheethead"><h2 id="cap">${title}</h2>${ib('close','close','Close')}</div><div class="sheetbody">${body}<p class="fail" role="alert" hidden></p></div>`;
@@ -81,7 +81,7 @@ function sample(){
  s.slots[key(day,base(g,day))]={kind:'auto',detail:'Ladder 8'};
  const d=upcoming.find((x,i)=>i>0&&base(16,x)!==base(g,x));s.marks[d]='need';
  s.opening=[{id:'credit',day:plus(today(),-3),p:base(g,d),dir:'in',who:'a',rank:'Firefighter'}];
- render()
+ render();window.scrollTo(0,0)
 }
 function render(){
  if(!s.me.history.length)return setup();
@@ -152,20 +152,23 @@ function history(w){
  ${[...person.history].reverse().map(a=>row(full(a.from)+' · '+esc(a.rank),esc(a.unit)+' · '+(a.group?'Group '+a.group:'Manual')+(w==='me'?'<br>Partner · '+name(a.partner):''),b('Edit','person:'+w+':'+a.from))).join('')}
  ${b('New assignment','person:'+w,'primary wide')}</div>`)
 }
+function partnerChoices(rank,when){
+ return {'':'No partner',...Object.fromEntries(s.crew.filter(m=>at(m,when)?.rank===rank).map(m=>[m.id,m.name]))}
+}
 function person(w,d){
  const m=w==='me'?s.me:member(s,w),a=at(m,d||today())||m?.history[0]||{rank:(at(s.me,today())||s.me.history[0]).rank,group:0,unit:(at(s.me,today())||s.me.history[0]).unit};
  const when=d||(w==='new'?s.me.history[0].from:!at(m,today())?a.from:today());
  open(w==='me'?'Edit profile':m?'Edit member':'Add member',form('person:'+w,setupFields(a,m?.name)+
  field('Effective from','from',when,'date','required '+(d?'readonly':''))+
- (w==='me'?sel('Mutual partner','partner',a.partner||'',{'':'No partner',...members()})+note('Manage partners in My crew. A rank change pauses incompatible matches.'):'')+note('Use the start date of the assignment. A same-date entry replaces that date only. Saved work stays intact.'),
+ (w==='me'?sel('Mutual partner','partner',a.partner||'',partnerChoices(a.rank,when))+note('Only members with your rank on this date are listed. Add partners in My crew.'):'')+note('Use the start date of the assignment. A same-date entry replaces that date only. Saved work stays intact.'),
  'Save '+(w==='me'?'profile':'member'))+dl())
 }
-function edit(d,p){
+function edit(d,p,overtime=false){
  const t=slot(s,d,p);
  if(t.r)return requestView(t.r.id);
  const complete=done(d,p),cur=base(at(s.me,d)?.group,d)===p;
  open(tour(p)+' tour · '+date(d),form('slot:'+d+':'+p,
- note(times(p)+' · '+hrs(p)+' h')+sel('Assignment','kind',t.type,{auto:'Follow chart · '+(cur?'Regular':'Off'),regular:'Regular tour',ot:'Overtime',leave:'Approved leave',clear:'Off duty'})+
+ note(times(p)+' · '+hrs(p)+' h'+(overtime?' · Only save an assigned OT tour.':''))+sel('Assignment','kind',overtime?'ot':t.type,{auto:'Follow chart · '+(cur?'Regular':'Off'),regular:'Regular tour',ot:'Overtime',leave:'Approved leave',clear:'Off duty'})+
  unit('Detail location, if assigned','detail',t.detail)+note('A detail changes where you report. Your tour is counted once.')+
  field('Hours','hours',t.hours,'number','min=".25" max="24" step=".25" required')+
  (complete?toggle('I worked these hours','worked',t.worked)+toggle('OT hours matched to a pay stub','paid',t.paid):note('You can confirm worked hours when the tour ends.'))+
@@ -185,13 +188,19 @@ const desc=r=>legs(r).map(l=>(l.dir==='out'?'They cover':'You cover')+' '+full(l
 const status=r=>r.step<0?'Cancelled':r.step!==3&&eligible(s,r)?'Review required':statuses[r.step];
 function mutuals(){
  const wishes=Object.keys(s.marks).filter(d=>d>=today()).sort();
- const match=wishes.flatMap(d=>['prefer','need'].includes(s.marks[d])?tiles(d).filter(t=>t.kind==='regular'&&!t.r&&!t.worked):[]);
+ const match=[];
+ for(const d of wishes){
+  if(!['need','prefer','block'].includes(s.marks[d]))continue;
+  for(const t of [slot(s,plus(d,-1),'N'),...tiles(d)]){
+   if(t.kind==='regular'&&!t.r&&!t.worked&&!done(t.d,t.p)&&!match.some(x=>x.d===t.d&&x.p===t.p))match.push({...t,reason:(t.d===d?'':'Ends '+date(d)+' · ')+marks[s.marks[d]]});
+  }
+ }
  const req=s.requests.filter(r=>r.step>=0&&r.step<3),past=s.requests.filter(r=>r.step===3||r.step===-1);
  const list=rs=>rs.map(r=>row(name(r.who)+' · '+modes[r.mode],desc(r)+`<br><b class="red">${status(r)}</b>`,b('View','req:'+r.id))).join('');
  return `<div class="line">${h('Plan coverage','Mutuals')}${b(icon('plus')+'New','manual:'+day,'primary')}</div>
  <div class="layout"><div class="stack">${panel('My crew',row((s.crew.length||'No')+' member'+(s.crew.length===1?'':'s'),'Partner · '+name(at(s.me,today())?.partner),b('Manage','crew'))+note('Coverage requires matching ranks on each tour date. Confirm actual availability with the member.'))}
- ${panel('Wish list',wishes.slice(0,10).map(d=>row(long(d),marks[s.marks[d]],b('Edit','wish:'+d))).join('')+(wishes.length>10?note('Showing the next 10. Edit later dates on your calendar.'):'')+b(icon('plus')+'Add dates','wish:'+day,'text wide'))}</div>
- <div class="stack">${panel('Coverage options',match.length?match.slice(0,8).map(t=>row(long(t.d)+' · '+tour(t.p),marks[s.marks[t.d]],b('Find match','find:'+t.d+':'+t.p))).join(''):note('Mark a scheduled day as Need off or Prefer off to find coverage.'))}
+ ${panel('Wish list',wishes.slice(0,10).map(d=>row(long(d),marks[s.marks[d]],(s.marks[d]==='bank'?b('Find tours','offer:'+d,'text'):s.marks[d]==='ot'?b('Add OT','ot:'+d,'text'):'')+b('Edit','wish:'+d))).join('')+(wishes.length>10?note('Showing the next 10. Edit later dates on your calendar.'):'')+b(icon('plus')+'Add dates','wish:'+day,'text wide'))}</div>
+ <div class="stack">${panel('Coverage options',match.length?match.slice(0,8).map(t=>row(long(t.d)+' · '+tour(t.p),t.reason,b('Find match','find:'+t.d+':'+t.p))).join(''):note('Mark a scheduled day as Need off or Prefer off to find coverage.'))}
  ${panel('Open requests',list(req)||note('No open requests.'))}
  ${past.length?panel('History',list(past)):''}</div></div>`
 }
@@ -201,6 +210,17 @@ function find(d,p){
  ${proposals.length?proposals.slice(0,12).map((r,j)=>row(name(r.who)+' · '+modes[r.mode],r.mode==='bank'?'You owe a '+tour(p).toLowerCase()+' after confirmation.':r.mode==='repay'?'Uses a matching day or night already owed.':'Work '+long(r.back)+' · '+tour(r.bp)+(r.join?' · Adjacent tour':''),b('Review','pick:'+j))).join(''):note('No same-rank matches on file with compatible group schedules. Add a crew member or verify an arrangement manually.')}
  ${note('Suggestions use projected charts over the next 42 days. Check both actual schedules and eligibility.')}
  ${b('Make my own proposal','manual:'+d+':'+p)}${b('Manage my crew','crew','text')}</div>`)
+}
+function willing(d,ot){
+ const time=long(d);
+ if(ot){
+  const options=tiles(d).filter(t=>free(t)&&!t.r&&!blocked(s,d,t.p)&&at(s.me,d)&&!done(d,t.p));
+  return open('Overtime · '+time,`<div class="stack">${note('Record overtime once assigned. This does not send an OT request.')+ (options.length?options.map(t=>row(tour(t.p)+' tour',times(t.p),b('Add OT','addot:'+d+':'+t.p))).join(''):note('No open tours on your calendar. Check your schedule and obligations.'))}</div>`);
+ }
+ proposals=TB.offers(s,d).filter(t=>!done(d,t.p));
+ open('Offer coverage · '+time,`<div class="stack">${note('Matches your open time to same-rank members scheduled on their group charts. Confirm with the member.')}
+ ${proposals.map((r,i)=>row(name(r.who)+' · '+tour(r.p),r.mode==='repay'?'Return a tour you owe':'Bank '+hrs(r.p)+' h after confirmation',b('Review','pick:'+i))).join('')||note('No compatible projected tours. Check your crew and any personal obligations.')}
+ ${b('Make my own proposal','manual:'+d)+b('Manage my crew','crew','text')}</div>`);
 }
 function manual(d,p){
  if(!s.crew.length)return crew();
@@ -233,7 +253,7 @@ function requestView(w){
  let stage=r.step===2&&!legs(r).every(l=>done(l.day,l.p))?note('Confirmation opens once all agreed tours have ended.'):r.step>=0&&r.step<3?form('progress:'+w+':'+r.step,toggle(confirmText[r.step],'ok'),steps[r.step]):'';
  open('Mutual record',`<div class="stack">${h(modes[r.mode],name(r.who))}${note(desc(r))}<div>${tag(status(r))}</div>
  ${err?`<p class="alert">${esc(err)} Check the calendar before relying on this proposal.</p>`:stage}
- ${r.step>=0&&r.step<3?b(icon('share')+'Share proposal','share:'+w)+b('Cancel agreement','cancel:'+w,'text'):''}
+ ${r.step>=0&&r.step<3?(!err&&r.step===0?b(icon('share')+'Share proposal','share:'+w):'')+b('Cancel agreement','cancel:'+w,'text'):''}
  <details><summary>Activity</summary>${r.log.map((t,i)=>row(i===r.log.length-1&&r.step<0?'Cancelled':statuses[i],new Date(t).toLocaleString('en-US',{timeZone:'America/New_York'}))).join('')}</details>
  ${note('Member and approval acknowledgments are recorded by you. Tourbook does not submit staffing requests.')}</div>`)
 }
@@ -279,15 +299,15 @@ function download(name,body,type){
 }
 function ical(){
  const clean=t=>String(t).replaceAll('\\','\\\\').replace(/[\r\n]+/g,' ').replace(/[,;]/g,x=>'\\'+x),key=d=>d.replaceAll('-','');
- const y=day.slice(0,4),now=new Date().toISOString().replace(/[:-]/g,'').split('.')[0]+'Z';
+ const exportMonth=tab===2?period:ym(day),now=new Date().toISOString().replace(/[:-]/g,'').split('.')[0]+'Z';
  let out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tourbook//Personal planner//EN','BEGIN:VTIMEZONE','TZID:America/New_York','BEGIN:DAYLIGHT','DTSTART:20070311T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU','TZOFFSETFROM:-0500','TZOFFSETTO:-0400','END:DAYLIGHT','BEGIN:STANDARD','DTSTART:20071104T020000','RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU','TZOFFSETFROM:-0400','TZOFFSETTO:-0500','END:STANDARD','END:VTIMEZONE'];
- const list=dates(ym(day)).flatMap(tiles).filter(duty);
+ const list=dates(exportMonth).flatMap(tiles).filter(duty);
  for(let t of list){
  let night=t.p==='N';
  out.push('BEGIN:VEVENT','UID:tb-'+t.d+'-'+t.p+'@tourbook.local','DTSTAMP:'+now,'DTSTART;TZID=America/New_York:'+key(t.d)+(night?'T180000':'T090000'),'DTEND;TZID=America/New_York:'+key(night?plus(t.d,1):t.d)+(night?'T090000':'T180000'),'SUMMARY:'+clean(tour(t.p)+' · '+types[t.kind]+' · '+t.unit),'END:VEVENT')
  }
  if(!list.length)throw Error('No duty tours in the selected calendar month.');
- download('Tourbook-'+ym(day)+'.ics',out.concat(['END:VCALENDAR','']).join('\r\n'),'text/calendar;charset=utf-8')
+ download('Tourbook-'+exportMonth+'.ics',out.concat(['END:VCALENDAR','']).join('\r\n'),'text/calendar;charset=utf-8')
 }
 function checkImport(t){
  if(!t||t.v!==1||!Array.isArray(t.me?.history)||!t.me.history.length||!Array.isArray(t.crew)||!Array.isArray(t.requests)||!Array.isArray(t.opening)||!Array.isArray(t.events)||!Number.isFinite(t.prefs?.goal))return false;
@@ -318,7 +338,7 @@ function startProfile(f){
  const other={name:f.partner.trim(),id:partner,history:[]};
  TB.revise(data,other,{from,rank:f.prank,unit:unitName(f.pu)||unitName(f.unit),group:+f.pg});data.crew.push(other);
  }
- TB.revise(data,data.me,{from,rank:f.rank,unit:unitName(f.unit),group:+f.group,partner});s=data;day=from>today()?from:today();
+ TB.revise(data,data.me,{from,rank:f.rank,unit:unitName(f.unit),group:+f.group,partner});s=data;day=from>today()?from:today();period=ym(day);
 }
 function manage(f,w){
  const p=w==='me'?s.me:w==='new'?{id:id(),history:[]}:member(s,w);
@@ -379,6 +399,10 @@ document.addEventListener('change',async e=>{
  try{
  if(el?.dataset.form==='start'&&['group','from'].includes(k))preview();
  if(el?.dataset.form==='start'&&k==='rank')el.elements.prank.value=e.target.value;
+ if(el?.dataset.form==='person:me'&&['rank','from'].includes(k)){
+ const fields=el.elements;
+ fields.partner.innerHTML=opts(partnerChoices(fields.rank.value,fields.from.value),fields.partner.value)
+ }
  if(el?.dataset.form==='manual'&&['day','mode','who','p','dir'].includes(k))manualUpdate(k==='day');
  if(e.target.id==='file'){
   restoreData=null;$('#confirmRestore').innerHTML='';
@@ -394,7 +418,7 @@ document.addEventListener('input',e=>{if(e.target.id==='search')search(e.target.
 async function click(cmd,w,p){
  switch(cmd){
  case 'demo':return sample();
- case 'exit':playing=false;tab=0;day=today();period=ym(day);s=fresh();return render();
+ case 'exit':TBDetail.resetSample();$('#toast').classList.remove('show');playing=false;tab=0;day=today();period=ym(day);s=fresh();window.scrollTo(0,0);return render();
  case 'close':return close();
  case 'profile':return profile();
  case 'crew':return crew();
@@ -414,6 +438,9 @@ async function click(cmd,w,p){
  case 'find':return find(w,p);
  case 'pick':return review(proposals[+w]);
  case 'manual':return manual(w,p);
+ case 'offer':return willing(w,false);
+ case 'ot':return willing(w,true);
+ case 'addot':return edit(w,p,true);
  case 'propose':{
  const rec=draft;change(()=>{TB.propose(s,rec,rec.override);tab=1},'Proposal saved');return requestView(rec.id)
  }
@@ -421,7 +448,7 @@ async function click(cmd,w,p){
  case 'cancel':return open('Cancel agreement?',note('Only do this if you have confirmed any required cancellation outside the app. The original schedule will return and any held balance will be released.')+b('Record cancellation','cancelled:'+w,'primary wide'));
  case 'cancelled':return change(()=>{const r=s.requests.find(x=>x.id===w);if(r.step<0||r.step>2)throw Error('Already closed.');r.step=-1;r.log.push(new Date().toISOString())},'Cancellation recorded');
  case 'share':{
- const r=s.requests.find(x=>x.id===w);if(eligible(s,r))throw Error(eligible(s,r));
+ const r=s.requests.find(x=>x.id===w);if(r.step!==0||TB.issue(s,r,r.override))throw Error('Review the agreement before sharing.');
  const message=s.me.name+' · '+modes[r.mode]+' proposal\n'+legs(r).map(l=>(l.dir==='out'?'Can you cover my ':'I can cover your ')+tour(l.p).toLowerCase()+' tour on '+full(l.day)+(l.dir==='out'?'?':'.')).join('\n')+'\nPlease confirm availability. Subject to required approval.';
  if(navigator.share)return navigator.share({text:message});
  return open('Share proposal',note('Copy this message to send it to the member.')+`<textarea readonly rows="6">${esc(message)}</textarea>`);

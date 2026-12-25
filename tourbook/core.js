@@ -116,6 +116,20 @@ function suggestions(s,d,p){
  }
  return options.sort((a,b)=>b.score-a.score);
 }
+function offers(s,d){
+ const results=[];
+ for(const m of s.crew){
+  const p=base(at(m,d)?.group,d);
+  if(!p)continue;
+  const t={day:d,p,who:m.id,dir:'in',mode:'bank'};
+  if(issue(s,t))continue;
+  const owed=bank(s).find(c=>!c.settled&&!c.held&&c.dir==='out'&&c.who===m.id&&c.p===p&&c.day<=d&&c.rank===at(s.me,d)?.rank);
+  const score=at(s.me,d)?.partner===m.id?1:0;
+  if(owed)results.push({...t,mode:'repay',credit:owed.id,score:score+2});
+  results.push({...t,score});
+ }
+ return results.sort((a,b)=>b.score-a.score);
+}
 function revise(s,person,entry){
  if(!valid(entry.from)||!ranks.includes(entry.rank)||!entry.unit?.trim()||!Number.isInteger(entry.group)||entry.group<0||entry.group>25)throw Error('Check rank, company, group and effective date.');
  const old=person.history;
@@ -123,6 +137,6 @@ function revise(s,person,entry){
  if(s.requests.some(r=>r.step===3&&stamp(s,r)!==r.sig)){person.history=old;throw Error('This edit would change a completed mutual. Use a later effective date.')}
  if(person===s.me&&Object.entries(s.slots).some(([k,v])=>v.worked&&(!at(s.me,k.slice(0,10))||(['unit','group','rank'].some(x=>at({history:old},k.slice(0,10))?.[x]!==at(person,k.slice(0,10))?.[x]))))){person.history=old;throw Error('Use a date after recorded work so your log stays intact.')}
 }
-return {ranks,today,ms,timeFmt,plus,valid,at,key,hrs,other,end,done,base,initial,member,legs,stamp,baseSlot,eligible,live,reserved,slot,duty,free,blocked,bank,issue,propose,progress,suggestions,revise};
+return {ranks,today,ms,timeFmt,plus,valid,at,key,hrs,other,end,done,base,initial,member,legs,stamp,baseSlot,eligible,live,reserved,slot,duty,free,blocked,bank,issue,propose,progress,suggestions,offers,revise};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=TB;

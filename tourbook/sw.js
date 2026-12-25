@@ -1,4 +1,4 @@
-const CACHE='nyc-tourbook-f487e5ec9f66f5';
+const CACHE='nyc-tourbook-b12756e229353d';
 const shell=["index.html","app.css","app.js","core.js","detail.js","app.webmanifest","head.woff2","icon.png","touch.png","door.svg","OFL.txt","houses.js"].map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
 const cache=await caches.open(CACHE);await cache.addAll(shell.map(f=>new Request(f,{cache:'reload'})));await self.skipWaiting()
