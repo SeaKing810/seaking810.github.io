@@ -19,6 +19,7 @@
   const boroughNames = ["Bronx","Brooklyn","Manhattan","Queens","Staten Island"];
   const yearRows = Object.fromEntries(Object.entries(stats).map(([year,rows]) => [year,new Map(rows.map(row=>[row.name,row]))]));
   const state = {year:el("year").value, metric:"runs", borough:"", division:"", showDivisions:true, type:"", query:"", view:"houses", selectedId:null, selectedUnit:null, district:null};
+  const comparisonLimit = 10;
   const comparison = new Set();
   const geographyByHouse = new Map();
   function jurisdiction(h) {
@@ -384,7 +385,7 @@
       +streetViewLink(h)
       +(h?'<p class="geographic-division">'+safe(divisionLabel(h))+' area</p>':"")
       +(affiliation?'<p class="command-line">Engine/ladder command · '+safe(affiliation)+'</p>':"")
-      +(h?'<div class="house-actions"><button type="button" class="compare-pick" data-compare="'+safe(h.id)+'" aria-pressed="'+comparison.has(h.id)+'" '+(!comparison.has(h.id)&&comparison.size>=3?'disabled':'')+'>'+ (comparison.has(h.id)?'Remove from comparison':'+ Compare house')+'</button><a href="https://maps.apple.com/?ll='+h.lat+','+h.lon+'&amp;q='+encodeURIComponent(h.name)+'" target="_blank" rel="noopener">Street map</a></div>':"");
+      +(h?'<div class="house-actions"><button type="button" class="compare-pick" data-compare="'+safe(h.id)+'">+ Compare house</button><a href="https://maps.apple.com/?ll='+h.lat+','+h.lon+'&amp;q='+encodeURIComponent(h.name)+'" target="_blank" rel="noopener">Street map</a></div>':"");
     const th='<th scope="col">Unit</th><th scope="col">Runs</th><th scope="col">Fires</th><th scope="col">All-hands<small>or higher</small></th>';
     const tableRows=ordered.map(row=>{
       const name=safe(row.name);
@@ -405,9 +406,10 @@
       +nicknameSources(h)
       +(sourceLinks.length?'<details class="breakdown"><summary>Location and assignment sources</summary><ul>'+sourceLinks.map(url=>'<li><a href="'+safe(url)+'" target="_blank" rel="noopener">'+safe(describeSource(url))+'</a></li>').join("")+'</ul></details>':"")
       +'<p class="detail-source">Source · <a target="_blank" rel="noopener" href="https://www.fdnewyork.com/randw_'+state.year.slice(2)+'.asp">'+state.year+' Runs and Workers</a></p></div>';
+    if(h) updateCompareButton();
   }
   function draw() {
-    populate();markSelection();renderLegend();renderComparisonTray();
+    populate();markSelection();renderLegend();
     const h=byId.get(state.selectedId);
     window.AtlasExplore?.renderSearch();
     if(state.place)window.AtlasExplore.renderPlace(state.place); else if(h||state.selectedUnit) showDetail(h,state.selectedUnit); else listRows();
@@ -488,7 +490,7 @@
     if(b.dataset.patchHouse) showPatch(b.dataset.patchHouse,Number(b.dataset.patchIndex));
     else if(b.dataset.exterior) showExterior(b.dataset.exterior);
     else if(b.dataset.printBn) window.AtlasGeography.boxBook(Number(b.dataset.printBn));
-    else if(b.dataset.compare) {toggleComparison(b.dataset.compare);el("sidePanel").querySelector("[data-compare]")?.focus({preventScroll:true});}
+    else if(b.dataset.compare) toggleComparison(b.dataset.compare);
     else if(b.hasAttribute("data-back")) backToDirectory();
     else if(b.hasAttribute("data-district"))selectDistrict(b.dataset.district);
     else if(b.dataset.view){state.view=b.dataset.view;draw();el("sideBody").scrollTop=0;el("sideHeader").querySelector('[aria-pressed="true"]').focus({preventScroll:true});}
@@ -511,19 +513,38 @@
   el("unitType").onchange=e=>{state.type=e.target.value;filterChanged();};
   el("year").onchange=e=>{state.year=e.target.value;draw();syncSelectionRoute();};
   el("metric").onchange=e=>{state.metric=e.target.value;draw();syncSelectionRoute();el("sideBody").scrollTop=0;};
-  function renderComparisonTray() {
-    const tray=el("compareTray");tray.hidden=!comparison.size;
-    if(!comparison.size) return;
-    tray.innerHTML='<div class="tray-houses"><strong>Compare houses</strong>'+[...comparison].map(id=>'<button type="button" class="tray-chip" data-remove="'+safe(id)+'" aria-label="Remove '+safe(byId.get(id).name)+'">'+safe(byId.get(id).name)+' <span aria-hidden="true">×</span></button>').join("")+'</div>'
-      +'<button class="compare-open" '+(comparison.size<2?'disabled':'')+' data-show-comparison>'+(comparison.size<2?'Choose another house':'Compare '+comparison.size+' houses')+'</button>';
+  function updateCompareButton() {
+    const button=el("sidePanel").querySelector("[data-compare]");
+    if(!button) return;
+    const selected=comparison.has(button.dataset.compare);
+    button.disabled=!selected && comparison.size>=comparisonLimit;
+    button.setAttribute("aria-pressed",String(selected));
+    button.textContent=selected?"Remove from comparison":button.disabled?"Remove a house to add another":"+ Compare house";
+  }
+  function renderComparisonTray(added=false) {
+    const count=comparison.size, picks=el("comparePicks"), open=el("openComparison");
+    const previousTop=picks.scrollTop;
+    el("compareTray").hidden=!count;
+    el("compareCount").textContent=count+" of "+comparisonLimit+" selected";
+    open.disabled=count<2;
+    open.textContent=count<2?"Choose another house":"Compare "+count+" houses";
+    picks.innerHTML=[...comparison].map(id=>{
+      const name=byId.get(id).name;
+      const label=name.replace(/\b(Engine|Ladder|Squad|Rescue|Marine|Battalion|Division) (\d+)\b/g,(_,kind,num)=>abbreviations[kind]+num);
+      return '<button type="button" class="tray-chip" data-remove="'+safe(id)+'" title="'+safe(name)+'" aria-label="Remove '+safe(name)+'">'+safe(label)+' <span aria-hidden="true">×</span></button>';
+    }).join("");
+    picks.scrollTop=added?picks.scrollHeight:previousTop;
+    updateCompareButton();
   }
   function toggleComparison(id) {
-    if(comparison.has(id)) comparison.delete(id);
-    else if(comparison.size<3) comparison.add(id);
-    draw();
+    if(comparison.delete(id)) return renderComparisonTray();
+    if(!byId.has(id) || comparison.size>=comparisonLimit) return;
+    comparison.add(id);
+    renderComparisonTray(true);
   }
   function showComparison() {
     const rows=visibleRows();
+    el("compareTitle").textContent="House comparison · "+comparison.size;
     el("compareBody").innerHTML='<p class="compare-intro">'+state.year+' annual responses by unit. Companies from the same house can attend the same incident.</p>'+[...comparison].map(id=>{
       const h=byId.get(id);
       const resident=h.units.map(n=>rows.get(n)).filter(Boolean);
@@ -534,11 +555,23 @@
     el("comparison").showModal();
     el("compareBody").scrollTop=0;
   }
-  el("compareTray").addEventListener("click",e=>{
-    const button=e.target.closest("button");if(!button)return;
-    if(button.dataset.remove)toggleComparison(button.dataset.remove);
-    else if(button.hasAttribute("data-show-comparison")&&comparison.size>=2)showComparison();
+  function focusComparisonSource() {
+    (el("sidePanel").querySelector("[data-compare]") || el("panelTitle"))?.focus({preventScroll:true});
+  }
+  el("comparePicks").addEventListener("click",e=>{
+    const button=e.target.closest("[data-remove]");
+    if(!button) return;
+    const picks=el("comparePicks"), index=[...picks.children].indexOf(button);
+    toggleComparison(button.dataset.remove);
+    if(!comparison.size) focusComparisonSource();
+    else (picks.children[index] || picks.lastElementChild).focus({preventScroll:true});
   });
+  el("clearComparison").onclick=()=>{
+    comparison.clear();
+    renderComparisonTray();
+    focusComparisonSource();
+  };
+  el("openComparison").onclick=()=>{if(comparison.size>=2)showComparison();};
   el("closeComparison").onclick=()=>el("comparison").close();
   el("comparison").addEventListener("click",e=>{if(e.target===el("comparison"))el("comparison").close();});
   document.addEventListener("error",event=>{
@@ -575,6 +608,7 @@
     +'<p>Each photo links to its source. Images load from outside sites when you open a location and may be unavailable offline. Photo credits and licenses stay with the image.</p>'
     +'<h3>How do I explore the block?</h3><p>Choose <b>Google Street View</b> below a house photo or in the enlarged view. Google Maps opens the nearest available panorama. Drag to look around and follow the arrows along the street. Imagery may be older or start on a nearby road, especially at airports and waterfront sites. Street View needs an internet connection.</p>'
     +'<h3>Where do the patches come from?</h3><p>Tap a patch beside a nickname to enlarge it and open the source collection. Some companies share a design. Others have their own. Photos load from external collections when you open a house and require a connection. Designs can change, and some images show older patches.</p>'
+    +'<h3>How do I compare houses?</h3><p>Open a house and select <b>+ Compare house</b>. Choose 2 to '+comparisonLimit+' houses, then open the comparison. Use × to remove a pick or <b>Clear all</b> to start over.</p>'
     +'<h3>What does a pin mean?</h3><p>One pin marks one listed facility. Color shows the highest count among the units matching your filters there. The small unit label in each directory row tells you whose count it is. Open the house to compare everyone quartered there.</p>'
     +'<h3>Do the outlines show first-due areas?</h3><p>No. Select a pin or a house to see <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/fire-battalions-companies-divisions" target="_blank" rel="noopener">NYC’s administrative fire company districts</a> (26D, November 2026). At shared quarters, select a company to isolate its outline or choose All. A company can be quartered outside its district.</p>'
     +'<p>FDNY uses <a href="https://www.nyc.gov/assets/fdny/downloads/pdf/about/admin-award-2013.pdf#page=14" target="_blank" rel="noopener">assignments by alarm box or street address</a>. You cannot determine who responds first from these outlines. Use the atlas for general orientation only.</p>'

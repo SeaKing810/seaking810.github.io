@@ -19,7 +19,7 @@ Search for **E163** and select **Engine 163 / Ladder 83** at 875 Jewett Avenue. 
 | Engine 163 | 2,474 | 306 | 46 |
 | Ladder 83 | 1,608 | 271 | 50 |
 
-The engine had more total runs. The ladder responded to four more all-hands or higher incidents. That distinction is why the atlas lets you change the activity metric. Select **Compare house** at two or three locations to see the companies together.
+The engine had more total runs. The ladder responded to four more all-hands or higher incidents. That distinction is why the atlas lets you change the activity metric. Select **+ Compare house** at 2 to 10 locations, then tap **Compare** to see each company’s runs, fires and all-hands or higher responses for the selected year.
 
 ## Find a house by nickname
 
@@ -53,7 +53,7 @@ The atlas uses [Google Maps URLs](https://developers.google.com/maps/documentati
 
 - **One pin per location.** The directory links 224 locations to annual records for 466 units. Multiple companies can attend the same incident. Each pin uses the highest matching unit count for the chosen metric, and the detail panel shows the figures for each company.
 - **Geography and assignments.** The map draws administrative company, battalion and division boundaries. A house's geographic area and a unit's command assignment are stored separately because a company can be quartered outside its district. First-due assignments depend on the incident location and dispatch information.
-- **Sharing and mobile use.** A link can reopen a specific house, company or alarm box. When a three-house comparison crowded the phone screen, I changed the selection panel to grow with the list and made the results scroll beneath a fixed header.
+- **Sharing and mobile use.** A link can reopen a specific house, company or alarm box. The comparison panel keeps the count and Compare button visible as you scroll through selected houses. Remove a house with **×** or tap **Clear all** to start over. The results scroll beneath a fixed header.
 - **Offline access.** After a complete visit on a supported browser, the service worker caches the directory, street map, district layers and local records. Street View, address lookup, photos, aerial imagery and external run cards require a connection.
 
 ## Code and data

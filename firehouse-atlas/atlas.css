@@ -79,13 +79,18 @@ body {display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hid
 .geographic-division {font-size:12px}
 .panel-scroll a {color:#873a27}
 #compareTray {
-  grid-area:compare; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  grid-area:compare; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
   align-items:center; gap:8px 16px; margin:0; padding:9px 16px;
   border:0; border-radius:0; border-top:1px solid var(--line); background:var(--surface);
 }
-.tray-houses {min-width:0}
-.tray-chip {max-width:100%; text-align:left; overflow-wrap:anywhere}
-.tray-chip,.compare-open {min-height:40px}
+.tray-summary {display:grid;justify-items:start;font-size:.85rem;line-height:1.2}
+#clearComparison {padding:0;min-height:28px;color:var(--accent-dark);text-decoration:underline;text-underline-offset:3px}
+.tray-houses {min-width:0;max-height:87px;overflow-y:auto}
+.tray-chip {max-width:100%;text-align:left;overflow-wrap:anywhere;background:var(--paper)}
+.tray-chip:focus-visible {outline-offset:-3px}
+.tray-chip span {font-size:1.05rem;color:var(--accent-dark)}
+.tray-chip,.compare-open {min-height:40px;border-radius:2px}
+.compare-pick:disabled {color:var(--sub);opacity:1}
 .atlas-shell.index-closed {grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "compare"}
 .index-closed .atlas-sidebar {display:none}
 
@@ -170,8 +175,11 @@ body {display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hid
   #sidePanel {order:3;display:flex;flex:none;overflow:visible;min-height:0}
   .index-closed #sidePanel {display:none}
   .map-stage {order:1;flex:none}
-  #compareTray {order:2;flex:none;grid-template-columns:minmax(0,1fr);padding:12px}
-  .tray-houses strong {flex-basis:100%}
+  #compareTray {order:2;flex:none;grid-template-columns:1fr 1fr;gap:5px 8px;padding:8px 12px 12px}
+  .tray-summary {font-size:.81rem}
+  #clearComparison {min-height:32px}
+  .tray-houses {grid-column:1/-1;grid-row:2;max-height:146px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
+  .tray-chip {display:flex;align-items:center;justify-content:space-between;padding:6px 9px}
   .tray-chip,.compare-open {min-height:44px}
   .map-tools {min-height:41px;padding:3px 8px;gap:4px}
   .map-title {gap:5px}
